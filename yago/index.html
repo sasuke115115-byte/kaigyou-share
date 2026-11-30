@@ -42,8 +42,8 @@ textarea{min-height:110px;resize:vertical}
 .cname{font-size:25px;font-weight:700;margin:6px 0 0;word-break:break-word}
 .yomi{color:var(--sub);font-size:16px}
 .imi{margin:8px 0;white-space:pre-wrap}
-.check{font-size:15px;font-weight:600;padding:6px 10px;border-radius:8px;margin:8px 0}
-.check.ok{background:var(--accent-bg);color:var(--accent)}.check.ng{background:var(--bad-bg);color:var(--bad)}.check.wait{background:var(--line);color:var(--sub)}
+.check{white-space:pre-line;font-size:15px;font-weight:600;padding:6px 10px;border-radius:8px;margin:8px 0}
+.check.ok{background:var(--accent-bg);color:var(--accent)}.check.ng{background:var(--bad-bg);color:var(--bad)}.check.care{background:var(--warn-bg);color:var(--warn)}.check.wait{background:var(--line);color:var(--sub)}
 .marks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .mark{font:inherit;font-size:24px;padding:8px 0;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .mark[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
@@ -92,7 +92,7 @@ textarea{min-height:110px;resize:vertical}
 <body>
 <main>
 <h1>屋号を決める</h1>
-<p class="sub">日本酒と洋食の店の新しい屋号を、5人で決める所です。今日11/30に、最後の多数決で決めます。結果は日付が変わると出ます。</p>
+<p class="sub">日本酒と洋食の店の新しい屋号を、5人で決める所です。同じ名前の店が近くに見つかったため、決め直しています。</p>
 
 <div id="app">
   <section class="card">
@@ -147,7 +147,6 @@ const MARKS = ['◎', '○', '△', '×'];
 const PARTS = ['全体', '名前', '読み', '意味'];
 const POINT = { '◎': 3, '○': 2, '△': 1, '×': 0 };
 const DEADLINES = [
-  ['2026-11-30', '最後の多数決', '5人が1票ずつ入れる。24時に締め切って結果が出る'],
   ['2026-12-05', '名前を使い始める', '名刺の注文、商標の出願、ドメインと Instagram の名前を取る'],
   ['2026-12-12', '名刺を配り始める', '物件探しの仲介・売主・業者に渡す（物件探しは12月中に終える）'],
   ['2027-01-05', '融資の書類', '融資の申し込みの書類（計画書）に書く'],
@@ -225,7 +224,7 @@ function renderList() {
   $('list').innerHTML = cs.map(c => {
     const v = data.votes[c.id] || {};
     const mine = v[who] || '';
-    const chk = c.check === '○' ? ['ok', '調べ：○ 使えそう'] : c.check === '×' ? ['ng', '調べ：× 使えない'] : ['wait', '調べ：まだ（Claude が調べます）'];
+    const chk = c.check === '○' ? ['ok', '調べ：○ 使えそう'] : c.check === '△' ? ['care', '調べ：△ 使えるが弱い所がある'] : c.check === '×' ? ['ng', '調べ：× 使えない'] : ['wait', '調べ：まだ（Claude が調べます）'];
     const others = PEOPLE.map(p => `${esc(p)} ${esc(v[p] || '－')}`).join('　');
     const based = (c.bases || []).map(id => cand(id)).filter(Boolean);
     const cms = data.comments.filter(m => m.id === c.id);
@@ -256,11 +255,14 @@ function renderList() {
   }).join('');
 }
 
-// 最後の多数決。票は「コメント」の表に id「final回数」、本文＝候補id で入る（受け取り役は変えない）。
-// 1回目は日付が変わるまで（日本時間 12/1 0:00）。それまでは結果も票数も出さず、締め切った後の票は数えない。
+// 最後の多数決。票は「コメント」の表に id「VOTE＋回数」、本文＝候補id で入る（受け取り役は変えない）。
+// 締め切り（OPEN_AT）までは結果も票数も出さず、締め切った後の票は数えない。
 // 同じ票数なら決選。決選は3票そろうか、5人が入れたら決まる
 const NEED = Math.floor(PEOPLE.length / 2) + 1;
-const OPEN_AT = Date.parse('2026-12-01T00:00:00+09:00');
+// 決め直し（2回目の多数決）。締め切りが決まったら OPEN_AT に入れると投票が始まる。1回目の票は id が final で、ここでは数えない
+const VOTE = 'v2final';
+const OPEN_AT = DEMO_OPEN() || 0;
+function DEMO_OPEN() { const p = new URLSearchParams(location.search); return p.has('demo') && p.get('open') ? Date.parse(p.get('open')) : 0; }
 const PARAM = new URLSearchParams(location.search);
 const now = () => DEMO && PARAM.get('now') ? Date.parse(PARAM.get('now')) : Date.now();
 // データの表の時刻は時差がずれているので、候補の id（本当の時刻）と比べて直す
@@ -270,13 +272,13 @@ function atTime(m) {
   return Date.parse(m.at) + off;
 }
 function finalState() {
-  let options = data.candidates.filter(c => !c.removed && c.check === '○').map(c => c.id);
+  let options = data.candidates.filter(c => !c.removed && (c.check === '○' || c.check === '△')).map(c => c.id);
   const past = [];
   let round = 1, votes = {}, winner = '';
   const open = now() >= OPEN_AT;
   const count = () => { const t = {}; options.forEach(id => t[id] = 0); Object.values(votes).forEach(id => t[id]++); return t; };
   const topOf = t => { const max = Math.max(...Object.values(t)); return { max, top: options.filter(id => t[id] === max) }; };
-  const valid = (m, n) => m.id === 'final' + n && options.includes(m.text) && PEOPLE.includes(m.who);
+  const valid = (m, n) => m.id === VOTE + n && options.includes(m.text) && PEOPLE.includes(m.who);
   const runoff = (t, top) => { past.push({ round, tally: t }); options = top; votes = {}; round++; };
   data.comments.forEach(m => { if (valid(m, 1) && atTime(m) < OPEN_AT) votes[m.who] = m.text; });
   if (open && options.length && Object.keys(votes).length) {
@@ -304,9 +306,14 @@ function leftText() {
 }
 
 // 自分が入れた名前は、入れたこの端末だけが覚えている（ほかの人の名前を押しても見えない）
-const myKey = round => 'yago-final' + round + '-' + who;
+const myKey = round => 'yago-' + VOTE + round + '-' + who;
 let pick = '', pickRound = 0, sending = false;
 function renderFinal() {
+  if (!OPEN_AT && !(data.decided && data.decided.name)) {
+    $('decidedBox').innerHTML = '';
+    $('finalBox').innerHTML = '<h2>決め直し</h2><section class="card final"><p><b>11/30の多数決は Bon courage が4票でしたが、決め直します。</b></p><p class="sub">川崎の元住吉（東横線）に、同じ名前の洋食とワインのバルがあり、「日本酒バル ボンクラージュ」で検索するとその店が一番上に出るためです。12/1に、出ている案を全部同じやり方で調べ直しました。結果は下の各候補の「調べ」にあります。</p><p class="sub">今は候補を足したり、◎○△×を付け直したりできます。次の多数決は、締め切りが決まるとここに出ます。</p></section>';
+    return;
+  }
   const f = finalState();
   const fixed = data.decided && data.decided.name;
   const name = fixed || (f.open && f.winner && cand(f.winner).name);
@@ -327,7 +334,7 @@ function renderFinal() {
   $('finalBox').innerHTML = `<h2>${f.round > 1 ? '決選の投票' : '最後の多数決'}</h2><section class="card final">
     ${f.round > 1
       ? `<p><b>同じ票数で並びました。並んだ名前でもう一度、1人1票。</b></p><p class="sub">${NEED}票そろうか、5人が入れたら決まります。決まるまで票数は出ません。</p>${tallyHtml(f.past[f.past.length - 1].tally)}`
-      : `<p><b>1人1票。今日の24時に締め切って、結果が出ます。</b></p><p class="sub">あと${leftText()}。それまで票数も結果も出ません。何度でも入れ直せます。一番多い名前に決まり、同じ票数なら決選をします。</p>`}
+      : `<p><b>1人1票。${new Date(OPEN_AT - 60000).getMonth() + 1}/${new Date(OPEN_AT - 60000).getDate()}の24時に締め切って、結果が出ます。</b></p><p class="sub">あと${leftText()}。それまで票数も結果も出ません。何度でも入れ直せます。一番多い名前に決まり、同じ票数なら決選をします。</p>`}
     <div class="opts" role="radiogroup" aria-label="屋号を1つ選ぶ">${f.options.map(cand).map(c => `<button class="opt" role="radio" aria-checked="${c.id === sel}" data-opt="${esc(c.id)}"><span class="dot"></span><span><b>${esc(c.name)}</b><span class="sub">${esc(c.yomi)}</span></span></button>`).join('')}</div>
     <button class="btn" id="finalBtn" ${!who || !sel || sel === mine || sending ? 'disabled' : ''}>${label}</button>
     <p class="sub" style="margin-top:12px">${PEOPLE.length}人のうち${done}人が入れました</p>
@@ -360,13 +367,14 @@ $('finalBox').addEventListener('click', async e => {
   const o = e.target.closest('[data-opt]');
   if (o) { pick = o.dataset.opt; renderFinal(); return; }
   if (!e.target.closest('#finalBtn') || sending) return;
+  if (!OPEN_AT) return;
   const f = finalState();
   if (f.winner && f.open || f.open && f.round === 1) { renderAll(); return; }
   if (!who || !pick || !f.options.includes(pick)) return;
   sending = true; renderFinal();
   const id = pick;
   try {
-    data = await api({ action: 'comment', who, id: 'final' + f.round, part: '全体', text: id });
+    data = await api({ action: 'comment', who, id: VOTE + f.round, part: '全体', text: id });
     store.set(myKey(f.round), id);
     pick = '';
     if (navigator.vibrate) navigator.vibrate(30);

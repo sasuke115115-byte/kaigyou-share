@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow">
 <title>屋号を決める</title>
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--sub:#5d5d63;--line:#dedad2;--accent:#2f6b4f;--accent-bg:#e8f2ec;--warn:#9a5a12;--warn-bg:#fbf1e2;--bad:#a8322d;--bad-bg:#fbeceb;
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--sub:#5d5d63;--line:#dedad2;--accent:#2f6b4f;--accent-bg:#e8f2ec;--on-accent:#fff;--warn:#9a5a12;--warn-bg:#fbf1e2;--bad:#a8322d;--bad-bg:#fbeceb;
 --p0:#6a4fb3;--p0bg:#efebfa;--p1:#1f7a8c;--p1bg:#e4f3f6;--p2:#b5562a;--p2bg:#fbece4;--p3:#2f7d3a;--p3bg:#e6f4e8;--p4:#b03a6e;--p4bg:#fae8f0}
-@media (prefers-color-scheme:dark){:root{--bg:#18181a;--card:#232326;--ink:#f1f1f3;--sub:#b3b3ba;--line:#3a3a40;--accent:#7cc79f;--accent-bg:#1f3529;--warn:#e6b26b;--warn-bg:#3a2c18;--bad:#f08f8a;--bad-bg:#3b2120;
+@media (prefers-color-scheme:dark){:root{--bg:#18181a;--card:#232326;--ink:#f1f1f3;--sub:#b3b3ba;--line:#3a3a40;--accent:#7cc79f;--accent-bg:#1f3529;--on-accent:#10241a;--warn:#e6b26b;--warn-bg:#3a2c18;--bad:#f08f8a;--bad-bg:#3b2120;
 --p0:#b9a8f0;--p0bg:#2c2645;--p1:#7fd0de;--p1bg:#1b3539;--p2:#f0a37f;--p2bg:#3d2619;--p3:#8fd69a;--p3bg:#1d3521;--p4:#f0a0c4;--p4bg:#3d1f2d}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -19,7 +19,7 @@ h2{font-size:21px;margin:28px 0 10px}
 p{margin:6px 0}
 .sub{color:var(--sub);font-size:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}
-.btn{display:block;width:100%;font:inherit;font-size:19px;font-weight:600;padding:14px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+.btn{display:block;width:100%;font:inherit;font-size:19px;font-weight:600;padding:14px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--accent)}
 .btn:disabled{opacity:.5}
 .people{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -55,8 +55,24 @@ textarea{min-height:110px;resize:vertical}
 .score{font-weight:700;white-space:nowrap}
 .err{color:var(--bad);font-size:16px;margin-top:6px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:16px;display:none}
-.decided{background:var(--accent);color:#fff;border:0;text-align:center}
-.decided .cname{color:#fff}
+.decided{background:var(--accent);color:var(--on-accent);border:0;text-align:center}
+.decided .cname{color:var(--on-accent);font-size:32px}
+.final{border:2px solid var(--accent)}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:transform .1s,border-color .15s,background .15s}
+.opt:active,.btn:active{transform:scale(.98)}
+.opt .dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--sub)}
+.opt b{display:block;font-size:20px;line-height:1.35;word-break:break-word}
+.opt[aria-checked=true]{border-color:var(--accent);background:var(--accent-bg)}
+.opt[aria-checked=true] .dot{border:7px solid var(--accent)}
+.voters{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.voter{font-size:15px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--sub)}
+.voter.on{background:var(--accent-bg);border-color:transparent;color:var(--accent);font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--line);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.tally{padding:8px 0}
+.tally .h{display:flex;justify-content:space-between;gap:8px}
+@media (prefers-reduced-motion:reduce){.opt{transition:none}}
 .basebox{background:var(--accent-bg);border-radius:10px;padding:10px 12px;margin:10px 0}
 .basebox .bi{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:4px 0}
 .x{font:inherit;font-size:15px;background:none;border:1px solid var(--line);border-radius:8px;padding:2px 10px;color:var(--sub);cursor:pointer}
@@ -76,7 +92,7 @@ textarea{min-height:110px;resize:vertical}
 <body>
 <main>
 <h1>屋号を決める</h1>
-<p class="sub">日本酒と洋食の店の新しい屋号を、5人で出し合って決める所です。決め切りは12/5です。</p>
+<p class="sub">日本酒と洋食の店の新しい屋号を、5人で決める所です。今日11/30に、最後の多数決で決めます。</p>
 
 <div id="app">
   <section class="card">
@@ -86,6 +102,8 @@ textarea{min-height:110px;resize:vertical}
   </section>
 
   <div id="decidedBox"></div>
+
+  <div id="finalBox"></div>
 
   <h2>締め切り</h2>
   <section class="card" id="deadlines"></section>
@@ -129,7 +147,8 @@ const MARKS = ['◎', '○', '△', '×'];
 const PARTS = ['全体', '名前', '読み', '意味'];
 const POINT = { '◎': 3, '○': 2, '△': 1, '×': 0 };
 const DEADLINES = [
-  ['2026-12-05', '決め切り', '名刺の注文、商標の出願、ドメインと Instagram の名前を取る、GビズIDの申請'],
+  ['2026-11-30', '最後の多数決', '5人が1票ずつ入れて、屋号を1つに決める'],
+  ['2026-12-05', '名前を使い始める', '名刺の注文、商標の出願、ドメインと Instagram の名前を取る'],
   ['2026-12-12', '名刺を配り始める', '物件探しの仲介・売主・業者に渡す（物件探しは12月中に終える）'],
   ['2027-01-05', '融資の書類', '融資の申し込みの書類（計画書）に書く'],
   ['2027-02-03', 'お店の準備', '予約ページ・メニュー表・看板・HP・開店の告知']
@@ -187,7 +206,7 @@ function renderDeadlines() {
     const t = new Date(d + 'T00:00:00');
     const n = Math.round((t - today) / 86400000);
     const md = (t.getMonth() + 1) + '/' + t.getDate();
-    return `<div class="dl"><div class="days ${i === 0 ? 'hot' : ''}"><b>${n >= 0 ? n : '済'}</b>${n >= 0 ? '日' : ''}</div><div><b>${md} ${esc(label)}</b><br><span class="sub">${esc(use)}</span></div></div>`;
+    return `<div class="dl"><div class="days ${i === 0 ? 'hot' : ''}"><b>${n > 0 ? n : n === 0 ? '今日' : '済'}</b>${n > 0 ? '日' : ''}</div><div><b>${md} ${esc(label)}</b><br><span class="sub">${esc(use)}</span></div></div>`;
   }).join('');
 }
 
@@ -237,6 +256,63 @@ function renderList() {
   }).join('');
 }
 
+// 最後の多数決。票は「コメント」の表に id「final回数」、本文＝候補id で入る（受け取り役は変えない）。
+// 古い順に読み直して集計する。決まった後に届いた票は数えない
+const NEED = Math.floor(PEOPLE.length / 2) + 1;
+function finalState() {
+  let options = data.candidates.filter(c => !c.removed && c.check === '○').map(c => c.id);
+  const past = [];
+  let round = 1, votes = {}, winner = '';
+  const count = () => { const t = {}; options.forEach(id => t[id] = 0); Object.values(votes).forEach(id => t[id]++); return t; };
+  for (const m of data.comments) {
+    if (winner) break;
+    if (m.id !== 'final' + round || !options.includes(m.text) || !PEOPLE.includes(m.who)) continue;
+    votes[m.who] = m.text;
+    const t = count();
+    const max = Math.max(...Object.values(t));
+    const top = options.filter(id => t[id] === max);
+    if (max >= NEED) winner = top[0];
+    else if (Object.keys(votes).length === PEOPLE.length) {
+      if (top.length === 1) winner = top[0];
+      else { past.push({ round, tally: t }); options = top; votes = {}; round++; }
+    }
+  }
+  return { round, options, votes, winner, tally: count(), past };
+}
+
+function tallyHtml(t) {
+  return Object.keys(t).filter(id => t[id]).sort((a, b) => t[b] - t[a]).map(id => `<div class="tally"><div class="h"><b>${esc((cand(id) || {}).name)}</b><span>${t[id]}票</span></div><div class="bar"><i style="width:${t[id] / PEOPLE.length * 100}%"></i></div></div>`).join('');
+}
+
+let pick = '', pickRound = 0, sending = false;
+function renderFinal() {
+  const f = finalState();
+  const fixed = data.decided && data.decided.name;
+  const name = fixed || (f.winner && cand(f.winner).name);
+  $('decidedBox').innerHTML = name ? `<section class="card decided"><p>屋号が決まりました</p><p class="cname">${esc(name)}</p></section>` : '';
+  if (name) {
+    $('finalBox').innerHTML = f.winner ? `<h2>多数決の結果</h2><section class="card">${tallyHtml(f.tally)}${f.past.map(p => `<p class="sub" style="margin-top:10px">${p.round}回目（同じ票数で決選へ）</p>${tallyHtml(p.tally)}`).join('')}</section>` : '';
+    return;
+  }
+  if (!f.options.length) { $('finalBox').innerHTML = ''; return; }
+  const mine = f.votes[who] || '';
+  if (pickRound !== f.round) { pick = ''; pickRound = f.round; }
+  if (!f.options.includes(pick)) pick = '';
+  const sel = pick || mine;
+  const done = Object.keys(f.votes).length;
+  const opts = f.options.map(cand).sort((a, b) => score(b.id) - score(a.id) || (a.at < b.at ? -1 : 1));
+  const label = sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !sel ? '1つ選んでください' : sel === mine ? 'この名前に入れました' : mine ? 'この名前に変える' : 'この名前に入れる';
+  $('finalBox').innerHTML = `<h2>${f.round > 1 ? '決選の投票' : '最後の多数決'}</h2><section class="card final">
+    <p><b>1人1票。${NEED}票そろった名前に決まります。</b></p>
+    <p class="sub">${f.round > 1 ? '同じ票数になったので、並んだ名前でもう一度入れてください。' : NEED + '票がそろわない時は、5人が入れた所で一番多い名前。同じ票数なら決選をします。'}誰がどれに入れたかは出ません。決まるまで変えられます。</p>
+    ${f.past.length ? tallyHtml(f.past[f.past.length - 1].tally) : ''}
+    <div class="opts" role="radiogroup" aria-label="屋号を1つ選ぶ">${opts.map(c => `<button class="opt" role="radio" aria-checked="${c.id === sel}" data-opt="${esc(c.id)}"><span class="dot"></span><span><b>${esc(c.name)}</b><span class="sub">${c.yomi ? esc(c.yomi) + '・' : ''}気に入り度 ${score(c.id)}点</span></span></button>`).join('')}</div>
+    <button class="btn" id="finalBtn" ${!who || !sel || sel === mine || sending ? 'disabled' : ''}>${label}</button>
+    <p class="sub" style="margin-top:12px">${PEOPLE.length}人のうち${done}人が入れました</p>
+    <div class="voters">${PEOPLE.map(p => `<span class="voter ${f.votes[p] ? 'on' : ''}">${esc(p)} ${f.votes[p] ? '済' : 'まだ'}</span>`).join('')}</div>
+  </section>`;
+}
+
 function renderSummary() {
   const live = data.candidates.filter(c => !c.removed && c.check !== '×');
   if (!live.length) { $('summary').innerHTML = '<p class="sub">候補が出て評価が付くと、ここに順位が出ます。</p>'; }
@@ -244,10 +320,9 @@ function renderSummary() {
     const rows = live.map(c => ({ c, s: score(c.id), n: Object.values(data.votes[c.id] || {}).filter(m => m === '◎').length })).sort((a, b) => b.s - a.s || b.n - a.n);
     $('summary').innerHTML = rows.map((r, i) => `<div class="rank"><div><b>${i + 1}. ${esc(r.c.name)}</b><br><span class="sub">◎ ${r.n}人</span></div><div class="score">${r.s}点</div></div>`).join('');
   }
-  $('decidedBox').innerHTML = data.decided && data.decided.name ? `<section class="card decided"><p>決めた屋号</p><p class="cname">${esc(data.decided.name)}</p></section>` : '';
 }
 
-function renderAll() { renderPeople(); renderDeadlines(); renderBases(); renderList(); renderSummary(); }
+function renderAll() { renderPeople(); renderFinal(); renderDeadlines(); renderBases(); renderList(); renderSummary(); }
 
 async function load(quiet) {
   try { data = await api(); renderAll(); if (!quiet) toast('最新にしました'); }
@@ -256,8 +331,31 @@ async function load(quiet) {
 
 $('people').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
-  who = b.dataset.p; store.set('yago-who', who); renderAll();
+  who = b.dataset.p; store.set('yago-who', who); pick = ''; renderAll();
 });
+
+$('finalBox').addEventListener('click', async e => {
+  const o = e.target.closest('[data-opt]');
+  if (o) { pick = o.dataset.opt; renderFinal(); return; }
+  if (!e.target.closest('#finalBtn') || sending) return;
+  const f = finalState();
+  if (!who || !pick || !f.options.includes(pick) || f.votes[who] === pick) return;
+  sending = true; renderFinal();
+  const id = pick;
+  try {
+    data = await api({ action: 'comment', who, id: 'final' + f.round, part: '全体', text: id });
+    pick = '';
+    if (navigator.vibrate) navigator.vibrate(30);
+    toast(cand(id).name + ' に入れました');
+  } catch (er) { toast('送れませんでした。もう一度押してください'); }
+  sending = false; renderAll(); if (finalState().winner) $('decidedBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+// 決まるまでの間、ほかの人の票を取り込む（書きかけのコメントを消さないよう、投票の所だけ描き直す）
+setInterval(async () => {
+  if (document.hidden || sending || finalState().winner) return;
+  try { const d = await api(); if (!sending) { data = d; renderFinal(); } } catch (e) {}
+}, 20000);
 
 $('baseBox').addEventListener('click', e => {
   const b = e.target.closest('[data-unbase]'); if (!b) return;

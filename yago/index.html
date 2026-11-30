@@ -92,7 +92,7 @@ textarea{min-height:110px;resize:vertical}
 <body>
 <main>
 <h1>屋号を決める</h1>
-<p class="sub">日本酒と洋食の店の新しい屋号を、5人で決める所です。今日11/30に、最後の多数決で決めます。</p>
+<p class="sub">日本酒と洋食の店の新しい屋号を、5人で決める所です。今日11/30に、最後の多数決で決めます。結果は日付が変わると出ます。</p>
 
 <div id="app">
   <section class="card">
@@ -147,7 +147,7 @@ const MARKS = ['◎', '○', '△', '×'];
 const PARTS = ['全体', '名前', '読み', '意味'];
 const POINT = { '◎': 3, '○': 2, '△': 1, '×': 0 };
 const DEADLINES = [
-  ['2026-11-30', '最後の多数決', '5人が1票ずつ入れて、屋号を1つに決める'],
+  ['2026-11-30', '最後の多数決', '5人が1票ずつ入れる。24時に締め切って結果が出る'],
   ['2026-12-05', '名前を使い始める', '名刺の注文、商標の出願、ドメインと Instagram の名前を取る'],
   ['2026-12-12', '名刺を配り始める', '物件探しの仲介・売主・業者に渡す（物件探しは12月中に終える）'],
   ['2027-01-05', '融資の書類', '融資の申し込みの書類（計画書）に書く'],
@@ -257,56 +257,78 @@ function renderList() {
 }
 
 // 最後の多数決。票は「コメント」の表に id「final回数」、本文＝候補id で入る（受け取り役は変えない）。
-// 古い順に読み直して集計する。決まった後に届いた票は数えない
+// 1回目は日付が変わるまで（日本時間 12/1 0:00）。それまでは結果も票数も出さず、締め切った後の票は数えない。
+// 同じ票数なら決選。決選は3票そろうか、5人が入れたら決まる
 const NEED = Math.floor(PEOPLE.length / 2) + 1;
+const OPEN_AT = Date.parse('2026-12-01T00:00:00+09:00');
+const PARAM = new URLSearchParams(location.search);
+const now = () => DEMO && PARAM.get('now') ? Date.parse(PARAM.get('now')) : Date.now();
+// データの表の時刻は時差がずれているので、候補の id（本当の時刻）と比べて直す
+function atTime(m) {
+  const c = cand('cmwud9xp6');
+  const off = c ? Math.round((parseInt(c.id.slice(1), 36) - Date.parse(c.at)) / 3600000) * 3600000 : 0;
+  return Date.parse(m.at) + off;
+}
 function finalState() {
   let options = data.candidates.filter(c => !c.removed && c.check === '○').map(c => c.id);
   const past = [];
   let round = 1, votes = {}, winner = '';
+  const open = now() >= OPEN_AT;
   const count = () => { const t = {}; options.forEach(id => t[id] = 0); Object.values(votes).forEach(id => t[id]++); return t; };
-  for (const m of data.comments) {
-    if (winner) break;
-    if (m.id !== 'final' + round || !options.includes(m.text) || !PEOPLE.includes(m.who)) continue;
-    votes[m.who] = m.text;
-    const t = count();
-    const max = Math.max(...Object.values(t));
-    const top = options.filter(id => t[id] === max);
-    if (max >= NEED) winner = top[0];
-    else if (Object.keys(votes).length === PEOPLE.length) {
-      if (top.length === 1) winner = top[0];
-      else { past.push({ round, tally: t }); options = top; votes = {}; round++; }
-    }
+  const topOf = t => { const max = Math.max(...Object.values(t)); return { max, top: options.filter(id => t[id] === max) }; };
+  const valid = (m, n) => m.id === 'final' + n && options.includes(m.text) && PEOPLE.includes(m.who);
+  const runoff = (t, top) => { past.push({ round, tally: t }); options = top; votes = {}; round++; };
+  data.comments.forEach(m => { if (valid(m, 1) && atTime(m) < OPEN_AT) votes[m.who] = m.text; });
+  if (open && options.length && Object.keys(votes).length) {
+    const t = count(), x = topOf(t);
+    if (x.top.length === 1) winner = x.top[0]; else runoff(t, x.top);
   }
-  return { round, options, votes, winner, tally: count(), past };
+  for (const m of data.comments) {
+    if (winner || round < 2) break;
+    if (!valid(m, round)) continue;
+    votes[m.who] = m.text;
+    const t = count(), x = topOf(t);
+    if (x.max >= NEED) winner = x.top[0];
+    else if (Object.keys(votes).length === PEOPLE.length) { if (x.top.length === 1) winner = x.top[0]; else runoff(t, x.top); }
+  }
+  return { open, round, options, votes, winner, past, tally: count() };
 }
 
 function tallyHtml(t) {
   return Object.keys(t).filter(id => t[id]).sort((a, b) => t[b] - t[a]).map(id => `<div class="tally"><div class="h"><b>${esc((cand(id) || {}).name)}</b><span>${t[id]}票</span></div><div class="bar"><i style="width:${t[id] / PEOPLE.length * 100}%"></i></div></div>`).join('');
 }
 
+function leftText() {
+  const m = Math.max(1, Math.ceil((OPEN_AT - now()) / 60000));
+  return (m >= 60 ? Math.floor(m / 60) + '時間' : '') + (m % 60 ? m % 60 + '分' : '');
+}
+
+// 自分が入れた名前は、入れたこの端末だけが覚えている（ほかの人の名前を押しても見えない）
+const myKey = round => 'yago-final' + round + '-' + who;
 let pick = '', pickRound = 0, sending = false;
 function renderFinal() {
   const f = finalState();
   const fixed = data.decided && data.decided.name;
-  const name = fixed || (f.winner && cand(f.winner).name);
+  const name = fixed || (f.open && f.winner && cand(f.winner).name);
   $('decidedBox').innerHTML = name ? `<section class="card decided"><p>屋号が決まりました</p><p class="cname">${esc(name)}</p></section>` : '';
   if (name) {
     $('finalBox').innerHTML = f.winner ? `<h2>多数決の結果</h2><section class="card">${tallyHtml(f.tally)}${f.past.map(p => `<p class="sub" style="margin-top:10px">${p.round}回目（同じ票数で決選へ）</p>${tallyHtml(p.tally)}`).join('')}</section>` : '';
     return;
   }
   if (!f.options.length) { $('finalBox').innerHTML = ''; return; }
-  const mine = f.votes[who] || '';
+  if (f.open && f.round === 1) { $('finalBox').innerHTML = '<h2>最後の多数決</h2><section class="card final"><p>締め切りました。票が1つも入っていません。</p></section>'; return; }
+  const voted = !!f.votes[who];
+  const mine = voted ? store.get(myKey(f.round)) || '' : '';
   if (pickRound !== f.round) { pick = ''; pickRound = f.round; }
   if (!f.options.includes(pick)) pick = '';
   const sel = pick || mine;
   const done = Object.keys(f.votes).length;
-  const opts = f.options.map(cand).sort((a, b) => score(b.id) - score(a.id) || (a.at < b.at ? -1 : 1));
-  const label = sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !sel ? '1つ選んでください' : sel === mine ? 'この名前に入れました' : mine ? 'この名前に変える' : 'この名前に入れる';
+  const label = sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !sel ? (voted ? '入れ済みです' : '1つ選んでください') : sel === mine ? 'この名前に入れました' : voted ? 'この名前に変える' : 'この名前に入れる';
   $('finalBox').innerHTML = `<h2>${f.round > 1 ? '決選の投票' : '最後の多数決'}</h2><section class="card final">
-    <p><b>1人1票。${NEED}票そろった名前に決まります。</b></p>
-    <p class="sub">${f.round > 1 ? '同じ票数になったので、並んだ名前でもう一度入れてください。' : NEED + '票がそろわない時は、5人が入れた所で一番多い名前。同じ票数なら決選をします。'}誰がどれに入れたかは出ません。決まるまで変えられます。</p>
-    ${f.past.length ? tallyHtml(f.past[f.past.length - 1].tally) : ''}
-    <div class="opts" role="radiogroup" aria-label="屋号を1つ選ぶ">${opts.map(c => `<button class="opt" role="radio" aria-checked="${c.id === sel}" data-opt="${esc(c.id)}"><span class="dot"></span><span><b>${esc(c.name)}</b><span class="sub">${c.yomi ? esc(c.yomi) + '・' : ''}気に入り度 ${score(c.id)}点</span></span></button>`).join('')}</div>
+    ${f.round > 1
+      ? `<p><b>同じ票数で並びました。並んだ名前でもう一度、1人1票。</b></p><p class="sub">${NEED}票そろうか、5人が入れたら決まります。決まるまで票数は出ません。</p>${tallyHtml(f.past[f.past.length - 1].tally)}`
+      : `<p><b>1人1票。今日の24時に締め切って、結果が出ます。</b></p><p class="sub">あと${leftText()}。それまで票数も結果も出ません。何度でも入れ直せます。一番多い名前に決まり、同じ票数なら決選をします。</p>`}
+    <div class="opts" role="radiogroup" aria-label="屋号を1つ選ぶ">${f.options.map(cand).map(c => `<button class="opt" role="radio" aria-checked="${c.id === sel}" data-opt="${esc(c.id)}"><span class="dot"></span><span><b>${esc(c.name)}</b><span class="sub">${esc(c.yomi)}</span></span></button>`).join('')}</div>
     <button class="btn" id="finalBtn" ${!who || !sel || sel === mine || sending ? 'disabled' : ''}>${label}</button>
     <p class="sub" style="margin-top:12px">${PEOPLE.length}人のうち${done}人が入れました</p>
     <div class="voters">${PEOPLE.map(p => `<span class="voter ${f.votes[p] ? 'on' : ''}">${esc(p)} ${f.votes[p] ? '済' : 'まだ'}</span>`).join('')}</div>
@@ -339,21 +361,23 @@ $('finalBox').addEventListener('click', async e => {
   if (o) { pick = o.dataset.opt; renderFinal(); return; }
   if (!e.target.closest('#finalBtn') || sending) return;
   const f = finalState();
-  if (!who || !pick || !f.options.includes(pick) || f.votes[who] === pick) return;
+  if (f.winner && f.open || f.open && f.round === 1) { renderAll(); return; }
+  if (!who || !pick || !f.options.includes(pick)) return;
   sending = true; renderFinal();
   const id = pick;
   try {
     data = await api({ action: 'comment', who, id: 'final' + f.round, part: '全体', text: id });
+    store.set(myKey(f.round), id);
     pick = '';
     if (navigator.vibrate) navigator.vibrate(30);
     toast(cand(id).name + ' に入れました');
   } catch (er) { toast('送れませんでした。もう一度押してください'); }
-  sending = false; renderAll(); if (finalState().winner) $('decidedBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  sending = false; renderAll(); if ($('decidedBox').innerHTML) $('decidedBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
 // 決まるまでの間、ほかの人の票を取り込む（書きかけのコメントを消さないよう、投票の所だけ描き直す）
 setInterval(async () => {
-  if (document.hidden || sending || finalState().winner) return;
+  if (document.hidden || sending || $('decidedBox').innerHTML) return;
   try { const d = await api(); if (!sending) { data = d; renderFinal(); } } catch (e) {}
 }, 20000);
 

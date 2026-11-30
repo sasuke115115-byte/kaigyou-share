@@ -193,7 +193,7 @@ function renderList() {
   $('list').innerHTML = cs.map(c => {
     const v = data.votes[c.id] || {};
     const mine = v[who] || '';
-    const chk = c.check === '○' ? ['ok', '調べ：○ 使えそう'] : c.check === '×' ? ['ng', '調べ：× 使えない'] : ['wait', '調べ：まだ（Claude が調べます）'];
+    const chk = c.check === '○' ? ['ok', '調べ：○ 使えそう'] : c.check === '×' ? ['ng', '調べ：× 使えない'] : c.check === '△' ? ['wait', '調べ：△ 弁理士に聞く'] : ['wait', '調べ：まだ（Claude が調べます）'];
     const others = PEOPLE.map(p => `${esc(p)} ${esc(v[p] || '－')}`).join('　');
     const based = (c.bases || []).map(id => cand(id)).filter(Boolean);
     const cms = data.comments.filter(m => m.id === c.id);

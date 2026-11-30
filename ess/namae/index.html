@@ -204,7 +204,7 @@ function renderList() {
       ${c.yomi ? `<p class="yomi">${esc(c.yomi)}</p>` : ''}
       ${based.length ? `<p class="based">もとにした案：${based.map(b => esc(b.name) + '（' + esc(b.who) + '）').join(' ＋ ')}</p>` : ''}
       ${c.imi ? `<p class="imi">${esc(c.imi)}</p>` : ''}
-      <p class="check ${chk[0]}">${chk[1]}${c.checkMemo ? '<br><span style="font-weight:400">' + esc(c.checkMemo) + '</span>' : ''}</p>
+      <p class="check ${chk[0]}">${chk[1]}${c.checkMemo ? '<br><span style="font-weight:400;white-space:pre-line">' + esc(c.checkMemo) + '</span>' : ''}</p>
       ${c.removed ? `<p class="sub">${esc(c.removedBy)}さんが外しました</p>` : `<div class="marks">${MARKS.map(m => `<button class="mark" aria-pressed="${m === mine}" aria-label="${m}を付ける" data-vote="${esc(c.id)}" data-m="${m}">${m}</button>`).join('')}</div>`}
       <p class="others">${others}</p>
       <div class="acts">

@@ -6,8 +6,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
-/* 服代の聞き取りの記入シート（2026-11-26）。知り合いの女性が自分のスマホで答える。合言葉なし・ログインなし
-   答えは Google スプレッドシート「ESS 服代の聞き取り」の「答え」に1行ずつ入り、「まとめ」で自動で集計される
+/* 服代の聞き取りの記入シート。知り合いの女性が自分のスマホで答える。合言葉なし・ログインなし
+   答えは Google スプレッドシート「ESS 服代の聞き取り」の「答え」に1行ずつ入り（同じ端末の番号なら上書き）、「まとめ」で自動で集計される
    送り先（受付の URL）は下の ENDPOINT。作り方は remake/服代の聞き方.md の「記入シート」
    見た目は事業資料と同じ：シャンブレーの地・インディゴの文字・デニム・縫い糸 */
 :root {
@@ -30,7 +30,7 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; lin
 header p { margin: 0; font-size: .9rem; opacity: .9; }
 .q { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 14px; }
 .q legend, .q > label.t { display: block; font-weight: 700; font-size: 1rem; padding: 0; margin-bottom: 10px; }
-fieldset.q { min-width: 0; }
+fieldset.q { min-width: 0; margin: 14px 0 0; }
 fieldset.q > legend { float: left; width: 100%; } /* 見出しを枠の中に入れる */
 fieldset.q > legend + * { clear: both; }
 .no { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--denim); color: var(--paper); font-size: .8rem; margin-right: 6px; vertical-align: .1em; }
@@ -79,11 +79,11 @@ textarea { min-height: 5.5em; resize: vertical; }
 
   <fieldset class="q" data-k="q3"><legend><span class="no">3</span>着ない服を5着預けると、そのうち2〜3着を新しい服に作り変えて返すサービスがあったら、いくらまでなら頼みたいですか？</legend>
     <p class="hint">残りの服は、ほかの服の材料に使います</p>
-    <div class="example"><span>できあがりのイメージ →</span><a href="https://sasuke115115-byte.github.io/ess-hp-demo/works.html" target="_blank" rel="noopener">作品の例を見る ↗</a></div>
+    <div class="example"><span>できあがり：</span><a href="https://sasuke115115-byte.github.io/ess-hp-demo/works.html" target="_blank" rel="noopener">作品の例を見る（別の画面）</a></div>
     <div class="opts two" data-name="q3"></div></fieldset>
 
   <fieldset class="q" id="whyBox" hidden><legend>頼まない理由で、一番近いもの<span class="optional">（なくても大丈夫）</span></legend>
-    <div class="opts two" data-name="why"></div></fieldset>
+    <div class="opts" data-name="why"></div></fieldset>
 
   <fieldset class="q" data-k="q6"><legend><span class="no">4</span>試しに1回やってみる「モニター」も探しています。興味はありますか？</legend>
     <p class="hint">無理なく、で大丈夫です</p>
@@ -102,7 +102,7 @@ textarea { min-height: 5.5em; resize: vertical; }
   <p>答えを受け取りました。料金とサービスの形を決めるのに使わせてもらいます。</p>
   <button type="button" class="again" id="again">答えを直す</button>
 </div>
-<p class="foot">答えは、料金とサービスの形を決めるためだけに使います。ほかの人に見せることはありません。</p>
+<p class="foot">答えは、料金とサービスの形を決めるためだけに、運営のメンバーが見ます。同じスマホから送り直すと、前の答えと入れ替わります。</p>
 </main>
 <script>
 // 送り先：Google スプレッドシートにつないだ受付（Apps Script のウェブアプリ）の URL。空のうちは送れない

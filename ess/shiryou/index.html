@@ -1,43 +1,43 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="アパレル資料"><title>アパレル資料</title>
-<style>html,body{margin:0;height:100%;background:#EEF0F3;color:#1B2233;font:16px/1.7 "Hiragino Sans","Yu Gothic UI",sans-serif}@media(prefers-color-scheme:dark){html,body{background:#121621;color:#E7EAF1}}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}p{padding:24px;margin:0}button{margin:0 24px;min-height:48px;padding:0 22px;border:1.5px solid currentColor;border-radius:12px;background:none;color:inherit;font:inherit;font-weight:700}#off{position:fixed;z-index:2;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top,0px)) 16px 8px;background:#A04E06;color:#fff;font-size:14px;text-align:center}</style>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="アパレル資料"><title>アパレル資料</title>
+<style>html,body{margin:0;height:100%;background:#EEF0F3;color:#1B2233;font:16px/1.7 "Hiragino Sans","Yu Gothic UI",sans-serif}@media(prefers-color-scheme:dark){html,body{background:#121621;color:#E7EAF1}}p{padding:24px;margin:0}button{margin:0 24px;min-height:48px;padding:0 22px;border:1.5px solid currentColor;border-radius:12px;background:none;color:inherit;font:inherit;font-weight:700}</style>
 </head><body><p id="m">開いています…</p><script>
-// 鍵はリンクの # の後ろ。中身は data.json から毎回新しく読む。電波が無い時は、前に開いた時の中身を出す
-const ub = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), m = document.getElementById("m");
-const get = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 覚えられない端末 */ } };
-let frame = null, now = "", busy = false, last = 0;
-const key = () => { const h = (location.hash.match(/k=([A-Za-z0-9_-]{22})/) || [])[1] || ""; return h || get("ess-shiryou-k"); };
-const start = () => (location.hash.match(/[&#]p=([a-z0-9-]+)/) || [])[1] || "home";
-function say(t, again) { if (frame) return; m.hidden = false; m.textContent = t; document.querySelectorAll("button").forEach((b) => b.remove()); if (again) { const b = document.createElement("button"); b.textContent = "もう一度開く"; b.onclick = () => { b.remove(); say("開いています…"); load(); }; m.after(b); } }
-function offline(on) { const o = document.getElementById("off"); if (on && !o) { const d = document.createElement("div"); d.id = "off"; d.setAttribute("role", "status"); d.textContent = "電波が無いので、前に開いた時の中身です"; document.body.append(d); } if (!on && o) o.remove(); }
-async function open_(D, k) {
-  const ck = await crypto.subtle.importKey("raw", ub(k.replace(/-/g, "+").replace(/_/g, "/")), "AES-GCM", false, ["decrypt"]);
-  const gz = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub(D.iv) }, ck, ub(D.ct));
-  const h = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-  let at = start(); if (frame) { try { at = frame.contentWindow.location.hash.slice(1) || "home"; } catch { /* 初めから */ } }
-  const f = document.createElement("iframe"); f.title = "アパレル資料"; f.allow = "clipboard-write"; f.src = URL.createObjectURL(new Blob([h], { type: "text/html;charset=utf-8" })) + "#" + at;
-  const old = frame; frame = f; now = D.iv; document.body.append(f); m.hidden = true; document.querySelectorAll("body>button").forEach((b) => b.remove());
-  f.onload = () => { if (old) { try { URL.revokeObjectURL(old.src.split("#")[0]); } catch { /* 済み */ } old.remove(); } f.contentWindow.focus(); };
-}
-async function load() {
-  if (busy) return; busy = true; last = Date.now();
-  const k = key();
-  try {
+// 鍵はリンクの # の後ろ（#k=鍵&p=画面）。中身は data.json から毎回新しく読む。電波が無い時は、前に開いた時の中身を出す
+(function () {
+  var m = document.getElementById("m");
+  function ub(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 覚えられない端末 */ } }
+  function say(t, again) { m.textContent = t; var o = document.querySelector("button"); if (o) o.remove(); if (again) { var b = document.createElement("button"); b.textContent = "もう一度開く"; b.onclick = function () { location.reload(); }; m.after(b); } }
+  // 開いた後の見張り：新しい中身が出ていたら開き直す（今の画面のまま）
+  function watch(iv, off) {
+    function bar(on) { var o = document.getElementById("off"); if (on && !o) { var d = document.createElement("div"); d.id = "off"; d.setAttribute("role", "status"); d.textContent = "電波が無いので、前に開いた時の中身です"; d.style.cssText = "position:fixed;z-index:70;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top,0px)) 16px 8px;background:#A04E06;color:#fff;font-size:14px;text-align:center"; document.body.append(d); } if (!on && o) o.remove(); }
+    var last = Date.now(); bar(off);
+    function look() { last = Date.now(); fetch("data.json?t=" + last, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { bar(false); if (d.iv !== iv && !document.querySelector(".sheet")) location.reload(); }).catch(function () { bar(true); }); }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - last > 30000) look(); });
+    setInterval(function () { if (!document.hidden && Date.now() - last > 300000) look(); }, 60000);
+    window.addEventListener("online", look); window.addEventListener("offline", function () { bar(true); });
+  }
+  async function load() {
+    var k = (location.hash.match(/k=([A-Za-z0-9_-]{22})/) || [])[1] || get("ess-shiryou-k");
     if (!k) { say("もらったリンクから開いてください。"); return; }
-    let t = "", off = false;
-    try { const c = new AbortController(), w = setTimeout(() => c.abort(), 12000); const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store", signal: c.signal }); if (!r.ok) throw 0; t = await r.text(); clearTimeout(w); } catch { t = get("ess-shiryou-d"); off = true; }
+    var t = "", off = false;
+    try { var c = new AbortController(), w = setTimeout(function () { c.abort(); }, 12000), r = await fetch("data.json?t=" + Date.now(), { cache: "no-store", signal: c.signal }); if (!r.ok) throw 0; t = await r.text(); clearTimeout(w); } catch (e) { t = get("ess-shiryou-d"); off = true; }
     if (!t) { say("電波がつながりません。", true); return; }
-    const D = JSON.parse(t);
-    if (D.iv === now) { offline(off); return; }
-    try { await open_(D, k); } catch { say("開けませんでした。リンクが途中で切れていないか確かめて、もう一度開いてください。", true); return; }
-    set("ess-shiryou-k", k); offline(off); if (!off) set("ess-shiryou-d", t);
-  } finally { busy = false; }
-}
-load();
-// 開いたままの画面も、戻ってきた時に新しくする（書いている途中なら待つ）
-document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 30000) load(); });
-setInterval(() => { if (!document.hidden && Date.now() - last > 300000) load(); }, 60000);
-addEventListener("online", load);
-addEventListener("hashchange", () => { if (/k=/.test(location.hash)) { const p = start(); if (frame && p !== "home") { try { frame.contentWindow.location.hash = p; } catch { /* 開けない時はそのまま */ } } else if (!frame) load(); } });
+    var D, h;
+    try {
+      D = JSON.parse(t);
+      var ck = await crypto.subtle.importKey("raw", ub(k.replace(/-/g, "+").replace(/_/g, "/")), "AES-GCM", false, ["decrypt"]);
+      var gz = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub(D.iv) }, ck, ub(D.ct));
+      h = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    } catch (e) { say("開けませんでした。リンクが途中で切れていないか確かめて、もう一度開いてください。", true); return; }
+    set("ess-shiryou-k", k); if (!off) set("ess-shiryou-d", t);
+    var p = (location.hash.match(/[&#]p=([a-z0-9-]+)/) || [])[1] || "home";
+    history.replaceState(null, "", location.pathname + location.search + "#k=" + k + "&p=" + p);
+    var inj = "<script>window.SHIRYOU_KEY=" + JSON.stringify(k) + ";addEventListener('DOMContentLoaded',function(){(" + watch.toString() + ")(" + JSON.stringify(D.iv) + "," + off + ")});<" + "/script>";
+    document.open(); document.write(h.replace("</head>", function () { return inj + "</head>"; })); document.close();
+  }
+  load();
+})();
 </script></body></html>

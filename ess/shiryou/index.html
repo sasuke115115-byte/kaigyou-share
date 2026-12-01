@@ -7,7 +7,7 @@
 const ub = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), m = document.getElementById("m");
 const get = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 覚えられない端末 */ } };
 let frame = null, now = "", busy = false, last = 0;
-const key = () => { const h = (location.hash.match(/k=([A-Za-z0-9_-]{22})/) || [])[1] || ""; if (h) { set("ess-shiryou-k", h); return h; } return get("ess-shiryou-k"); };
+const key = () => { const h = (location.hash.match(/k=([A-Za-z0-9_-]{22})/) || [])[1] || ""; return h || get("ess-shiryou-k"); };
 const start = () => (location.hash.match(/[&#]p=([a-z0-9-]+)/) || [])[1] || "home";
 function say(t, again) { if (frame) return; m.hidden = false; m.textContent = t; document.querySelectorAll("button").forEach((b) => b.remove()); if (again) { const b = document.createElement("button"); b.textContent = "もう一度開く"; b.onclick = () => { b.remove(); say("開いています…"); load(); }; m.after(b); } }
 function offline(on) { const o = document.getElementById("off"); if (on && !o) { const d = document.createElement("div"); d.id = "off"; d.setAttribute("role", "status"); d.textContent = "電波が無いので、前に開いた時の中身です"; document.body.append(d); } if (!on && o) o.remove(); }
@@ -31,7 +31,7 @@ async function load() {
     const D = JSON.parse(t);
     if (D.iv === now) { offline(off); return; }
     try { await open_(D, k); } catch { say("開けませんでした。リンクが途中で切れていないか確かめて、もう一度開いてください。", true); return; }
-    offline(off); if (!off) set("ess-shiryou-d", t);
+    set("ess-shiryou-k", k); offline(off); if (!off) set("ess-shiryou-d", t);
   } finally { busy = false; }
 }
 load();

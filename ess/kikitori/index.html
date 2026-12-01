@@ -145,7 +145,7 @@ f.addEventListener("submit", async (e) => {
   e.preventDefault(); err.textContent = "";
   const d = read(); d.id = id; d.hp = document.getElementById("hp").value;
   if (whyBox.hidden) d.why = ""; if (nameBox.hidden) d.name = "";
-  const miss = ["q1", "q2", "q3", "q6"].filter((k) => !d[k] || (k === "q2" && !/^d{1,3}$/.test(d[k])));
+  const miss = ["q1", "q2", "q3", "q6"].filter((k) => !d[k] || (k === "q2" && !/^[0-9]{1,3}$/.test(d[k])));
   document.querySelectorAll(".q[data-k]").forEach((q) => q.classList.toggle("miss", miss.includes(q.dataset.k)));
   if (miss.length) { err.textContent = "赤い枠の質問に答えてください。"; document.querySelector(`.q[data-k="${miss[0]}"]`).scrollIntoView({ block: "center" }); return; }
   if (!ENDPOINT) { err.textContent = "まだ受付の準備中です。少し時間をおいて開き直してください。"; return; }

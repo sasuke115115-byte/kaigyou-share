@@ -56,6 +56,9 @@ textarea { min-height: 5.5em; resize: vertical; }
 .done { text-align: center; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 32px 20px; margin-top: 20px; }
 .done h2 { font-family: var(--font-display); margin: 0 0 8px; }
 .done .mark { width: 56px; height: 56px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; margin: 0 auto 12px; font-size: 1.6rem; font-weight: 700; }
+.again { margin-top: 18px; min-height: 48px; padding: 0 24px; font: inherit; font-weight: 700; border: 1.5px solid var(--denim); border-radius: 10px; background: none; color: var(--denim); cursor: pointer; }
+.again:active, .send:active { transform: scale(.98); }
+[hidden] { display: none !important; }
 .foot { color: var(--muted); font-size: .78rem; margin-top: 18px; }
 .hp { position: absolute; left: -9999px; }
 </style>
@@ -63,38 +66,28 @@ textarea { min-height: 5.5em; resize: vertical; }
 <header><div class="in">
   <p class="brand">EAST SIDE STORY</p>
   <h1>服のリメイクについての<wbr>アンケート</h1>
-  <p>古着のリメイクの仕事を始める準備をしています。料金を決めるために、5分だけ答えてもらえると助かります。名前を書く欄はありません。</p>
+  <p>古着のリメイクの仕事を始める準備をしています。料金を決めるために、4つだけ答えてもらえると助かります。1分ほどで終わります。</p>
 </div></header>
 <main>
 <form id="f" novalidate>
-  <fieldset class="q" data-k="age"><legend><span class="no">1</span>年代</legend>
-    <div class="opts two" data-name="age"></div></fieldset>
-
-  <fieldset class="q" data-k="q1"><legend><span class="no">2</span>1シーズン（3か月くらい）で、服にだいたいいくら使いますか？</legend>
+  <fieldset class="q" data-k="q1"><legend><span class="no">1</span>1シーズン（3か月くらい）で、服にだいたいいくら使いますか？</legend>
     <div class="opts" data-name="q1"></div></fieldset>
 
-  <div class="q" data-k="q2"><label class="t" for="q2"><span class="no">3</span>着ていないけど捨てられない服は、何着くらいありますか？</label>
+  <div class="q" data-k="q2"><label class="t" for="q2"><span class="no">2</span>着ていないけど捨てられない服は、何着くらいありますか？</label>
     <p class="hint">だいたいで大丈夫です</p>
     <div class="num"><input id="q2" name="q2" type="number" inputmode="numeric" min="0" max="999" step="1" placeholder="10"><span>着くらい</span></div></div>
 
-  <fieldset class="q" data-k="q3"><legend><span class="no">4</span>着ない服を5着預けると、そのうち2〜3着を新しい服に作り変えて返すサービスがあったら、いくらまでなら頼みたいですか？</legend>
+  <fieldset class="q" data-k="q3"><legend><span class="no">3</span>着ない服を5着預けると、そのうち2〜3着を新しい服に作り変えて返すサービスがあったら、いくらまでなら頼みたいですか？</legend>
     <p class="hint">残りの服は、ほかの服の材料に使います</p>
     <div class="example"><span>できあがりのイメージ →</span><a href="https://sasuke115115-byte.github.io/ess-hp-demo/works.html" target="_blank" rel="noopener">作品の例を見る ↗</a></div>
     <div class="opts two" data-name="q3"></div></fieldset>
 
-  <fieldset class="q" data-k="q4"><legend><span class="no">5</span>作り変えるなら、どうしたいですか？</legend>
-    <div class="opts" data-name="q4"></div></fieldset>
+  <fieldset class="q" id="whyBox" hidden><legend>頼まない理由で、一番近いもの<span class="optional">（なくても大丈夫）</span></legend>
+    <div class="opts two" data-name="why"></div></fieldset>
 
-  <fieldset class="q" data-k="q5"><legend><span class="no">6</span>服を渡すなら、どちらがいいですか？</legend>
-    <div class="opts" data-name="q5"></div></fieldset>
-
-  <fieldset class="q" data-k="q6"><legend><span class="no">7</span>試しに1回やってみる「モニター」も探しています。興味はありますか？</legend>
+  <fieldset class="q" data-k="q6"><legend><span class="no">4</span>試しに1回やってみる「モニター」も探しています。興味はありますか？</legend>
     <p class="hint">無理なく、で大丈夫です</p>
     <div class="opts" data-name="q6"></div></fieldset>
-
-  <div class="q"><label class="t" for="memo">ひとこと<span class="optional">（なくても大丈夫）</span></label>
-    <p class="hint">選んだ理由や、気になること・不安なことを、そのままの言葉で</p>
-    <textarea id="memo" name="memo" maxlength="500"></textarea></div>
 
   <div class="q" id="nameBox" hidden><label class="t" for="name">呼び名<span class="optional">（モニターの連絡のため。なくても大丈夫）</span></label>
     <input id="name" name="name" type="text" maxlength="30" autocomplete="nickname"></div>
@@ -107,6 +100,7 @@ textarea { min-height: 5.5em; resize: vertical; }
   <div class="mark" aria-hidden="true">✓</div>
   <h2>ありがとうございました</h2>
   <p>答えを受け取りました。料金とサービスの形を決めるのに使わせてもらいます。</p>
+  <button type="button" class="again" id="again">答えを直す</button>
 </div>
 <p class="foot">答えは、料金とサービスの形を決めるためだけに使います。ほかの人に見せることはありません。</p>
 </main>
@@ -115,11 +109,9 @@ textarea { min-height: 5.5em; resize: vertical; }
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbwvHxxD_iGfAYIqe9gY7QX_h9BoqS18aZWmh8GkIwiSDMHufetKs887MtJ88SqOTJpxrw/exec"; // Apps Script「ESS 服代の聞き取り 受付」（2026-11-26）
 // 選ぶ欄。value はスプレッドシートの「答え」の選び方と同じ言葉（変えるとまとめで数えられなくなる）
 const OPTS = {
-  age: ["10代後半", "20代前半", "20代後半", "30代前半", "30代後半", "40代以上"],
   q1: ["5,000円未満", "5,000円〜1万円", "1〜3万円", "3〜5万円", "5万円以上"],
   q3: ["頼まない", "1万円未満", "1〜2万円", "2〜3万円", "3〜4万円", "4万円以上"],
-  q4: [["全体の作り変え", "形ごと別の服にしたい"], ["部分の加工", "袖や一部だけ変えたい"], ["両方", "どっちも"], ["分からない", "まだ分からない"]],
-  q5: [["郵送", "郵送がいい"], ["会って渡す", "会って渡したい"], ["どちらでも", "どちらでも"]],
+  why: ["値段が高い", "出来が心配", "服を手放したくない", "興味がない"],
   q6: [["なってよい", "やってみたい"], ["話を聞きたい", "話を聞いてから決めたい"], ["いいえ", "今回はいい"]],
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -129,13 +121,31 @@ document.querySelectorAll(".opts").forEach((box) => {
     return `<label class="opt"><input type="radio" name="${n}" value="${esc(v)}"><span>${esc(l)}</span></label>`; }).join("");
 });
 const f = document.getElementById("f"), err = document.getElementById("err"), send = document.getElementById("send");
-// モニターに興味がある人だけ、呼び名の欄を出す
-f.addEventListener("change", () => { const v = val("q6"); document.getElementById("nameBox").hidden = !(v === "なってよい" || v === "話を聞きたい"); });
+const whyBox = document.getElementById("whyBox"), nameBox = document.getElementById("nameBox");
+// 理由は「頼まない」の人だけ、呼び名はモニターに興味がある人だけに出す
+function show() { const v = val("q6"); whyBox.hidden = val("q3") !== "頼まない"; nameBox.hidden = !(v === "なってよい" || v === "話を聞きたい"); }
+// 端末の番号：同じ端末から送り直したら、前の答えを上書きする（名前やログインの代わり）。覚えられない端末では、送るたびに新しい答えになる
+const get = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 覚えられない端末 */ } };
+let id = get("ess-kikitori-id");
+if (!/^[a-z0-9]{12,32}$/.test(id)) { id = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join(""); set("ess-kikitori-id", id); }
 const val = (n) => ([...f.querySelectorAll(`input[name=${n}]`)].find((i) => i.checked) || {}).value || "";
+// 書きかけと、送った答えを、この端末だけに覚えておく（閉じても消えない）
+const FIELDS = ["q1", "q2", "q3", "why", "q6", "name"];
+const read = () => Object.fromEntries(FIELDS.map((k) => [k, k === "q2" || k === "name" ? document.getElementById(k).value.trim() : val(k)]));
+try { const a = JSON.parse(get("ess-kikitori-a") || "{}"); FIELDS.forEach((k) => { if (!a[k]) return; if (k === "q2" || k === "name") document.getElementById(k).value = a[k]; else { const i = [...f.querySelectorAll(`input[name=${k}]`)].find((x) => x.value === a[k]); if (i) i.checked = true; } }); } catch { /* 覚えが壊れていたら空から */ }
+show();
+const keep = () => { show(); set("ess-kikitori-a", JSON.stringify(read())); };
+f.addEventListener("change", keep); f.addEventListener("input", keep);
+const done = document.getElementById("done");
+const finish = () => { f.hidden = true; done.hidden = false; window.scrollTo(0, 0); };
+document.getElementById("again").addEventListener("click", () => { done.hidden = true; f.hidden = false; send.disabled = false; send.textContent = "直した答えを送る"; window.scrollTo(0, 0); });
+if (get("ess-kikitori-sent")) finish(); // 前に送った端末では、お礼と「答えを直す」を出す
 f.addEventListener("submit", async (e) => {
   e.preventDefault(); err.textContent = "";
-  const d = { age: val("age"), q1: val("q1"), q2: f.q2.value.trim(), q3: val("q3"), q4: val("q4"), q5: val("q5"), q6: val("q6"), memo: f.memo.value.trim(), name: document.getElementById("nameBox").hidden ? "" : document.getElementById("name").value.trim(), hp: document.getElementById("hp").value };
-  const miss = ["age", "q1", "q2", "q3", "q4", "q5", "q6"].filter((k) => !d[k] || (k === "q2" && !/^\d{1,3}$/.test(d[k])));
+  const d = read(); d.id = id; d.hp = document.getElementById("hp").value;
+  if (whyBox.hidden) d.why = ""; if (nameBox.hidden) d.name = "";
+  const miss = ["q1", "q2", "q3", "q6"].filter((k) => !d[k] || (k === "q2" && !/^d{1,3}$/.test(d[k])));
   document.querySelectorAll(".q[data-k]").forEach((q) => q.classList.toggle("miss", miss.includes(q.dataset.k)));
   if (miss.length) { err.textContent = "赤い枠の質問に答えてください。"; document.querySelector(`.q[data-k="${miss[0]}"]`).scrollIntoView({ block: "center" }); return; }
   if (!ENDPOINT) { err.textContent = "まだ受付の準備中です。少し時間をおいて開き直してください。"; return; }
@@ -143,7 +153,7 @@ f.addEventListener("submit", async (e) => {
   try {
     // 別のサイトの受付へ送るので no-cors（返事は読めないが、届けば表に入る）
     await fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(d) });
-    f.hidden = true; document.getElementById("done").hidden = false; window.scrollTo(0, 0);
+    set("ess-kikitori-sent", "1"); finish();
   } catch {
     err.textContent = "送れませんでした。電波のよい所で、もう一度「送る」を押してください。";
     send.disabled = false; send.textContent = "送る";

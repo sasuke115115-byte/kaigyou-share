@@ -90,7 +90,7 @@ textarea{min-height:110px;resize:vertical}
 
   <h2>決めるルール</h2>
   <section class="card rule">
-    <p><b>ほかの会社が服の商標として登録している名前は使えません。</b>タグや商品ページに使うと、使うのをやめるよう求められ、タグ・写真・ページを作り直すことになります。出た候補は Claude が登録を調べ、かぶる案は外します。</p>
+    <p><b>ほかの会社が服の商標として登録している名前は使えません。</b>タグや商品ページに使うと、使うのをやめるよう求められ、タグ・写真・ページを作り直すことになります。出た候補は登録を調べ、かぶる案は外します。候補は使えそうな順（○→△→まだ→×）に並びます。</p>
     <p class="sub" style="margin-top:8px">ほかに見ること：同じ名前のブランドや商品が無い／Instagram・メルカリで探した時に埋もれない／読みやすく覚えやすい／タグやロゴにした時に見栄えがする</p>
   </section>
 
@@ -187,13 +187,14 @@ function renderBases() {
 function score(id) { const v = data.votes[id] || {}; return Object.values(v).reduce((s, m) => s + (POINT[m] ?? 0), 0); }
 
 function renderList() {
-  const cs = data.candidates.slice().sort((a, b) => (a.removed - b.removed) || ((a.check === '×') - (b.check === '×')) || (a.at < b.at ? 1 : -1));
+  const RANK = { '○': 0, '△': 1, '未': 2, '×': 3 };
+  const cs = data.candidates.slice().sort((a, b) => (a.removed - b.removed) || ((RANK[a.check] ?? 2) - (RANK[b.check] ?? 2)) || (a.at < b.at ? 1 : -1));
   $('count').textContent = cs.length ? '（' + cs.filter(c => !c.removed).length + '件）' : '';
   if (!cs.length) { $('list').innerHTML = '<section class="card"><p class="sub">まだ候補がありません。上から最初の案を出してください。</p></section>'; return; }
   $('list').innerHTML = cs.map(c => {
     const v = data.votes[c.id] || {};
     const mine = v[who] || '';
-    const chk = c.check === '○' ? ['ok', '調べ：○ 使えそう'] : c.check === '×' ? ['ng', '調べ：× 使えない'] : c.check === '△' ? ['wait', '調べ：△ 気になる点あり'] : ['wait', '調べ：まだ（Claude が調べます）'];
+    const chk = c.check === '○' ? ['ok', '調べ：○ 使えそう'] : c.check === '×' ? ['ng', '調べ：× 使えない'] : c.check === '△' ? ['wait', '調べ：△ 気になる点あり'] : ['wait', '調べ：まだ（これから調べます）'];
     const others = PEOPLE.map(p => `${esc(p)} ${esc(v[p] || '－')}`).join('　');
     const based = (c.bases || []).map(id => cand(id)).filter(Boolean);
     const cms = data.comments.filter(m => m.id === c.id);

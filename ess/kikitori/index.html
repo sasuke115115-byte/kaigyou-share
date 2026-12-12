@@ -102,7 +102,7 @@ textarea { min-height: 5.5em; resize: vertical; }
   <p>答えを受け取りました。料金とサービスの形を決めるのに使わせてもらいます。</p>
   <button type="button" class="again" id="again">答えを直す</button>
 </div>
-<p class="foot">答えは、料金とサービスの形を決めるためだけに、運営のメンバーが見ます。同じスマホから送り直すと、前の答えと入れ替わります。</p>
+<p class="foot">答えは、料金とサービスの形を決めるためだけに、運営のメンバーが見ます。同じスマホから送り直すと、前の答えと入れ替わります。<span id="byNote" hidden>この URL から送ると、誰からの紹介かも運営のメンバーに伝わります。</span></p>
 </main>
 <script>
 // 送り先：Google スプレッドシートにつないだ受付（Apps Script のウェブアプリ）の URL。空のうちは送れない
@@ -129,6 +129,10 @@ const get = (k) => { try { return localStorage.getItem(k) || ""; } catch { retur
 const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 覚えられない端末 */ } };
 let id = get("ess-kikitori-id");
 if (!/^[a-z0-9]{12,32}$/.test(id)) { id = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join(""); set("ess-kikitori-id", id); }
+// 集めた人の印：URL の末尾の ?by=f など。名前は受付の側だけに置く。この端末で最初に開いた URL の印を覚え、印なしで開き直しても残す
+let by = get("ess-kikitori-by");
+if (!by) { by = new URLSearchParams(location.search).get("by") || ""; if (!/^[a-z]{1,3}$/.test(by)) by = ""; if (by) set("ess-kikitori-by", by); }
+document.getElementById("byNote").hidden = !by;
 const val = (n) => ([...f.querySelectorAll(`input[name=${n}]`)].find((i) => i.checked) || {}).value || "";
 // 書きかけと、送った答えを、この端末だけに覚えておく（閉じても消えない）
 const FIELDS = ["q1", "q2", "q3", "why", "q6", "name"];
@@ -143,7 +147,7 @@ document.getElementById("again").addEventListener("click", () => { done.hidden =
 if (get("ess-kikitori-sent")) finish(); // 前に送った端末では、お礼と「答えを直す」を出す
 f.addEventListener("submit", async (e) => {
   e.preventDefault(); err.textContent = "";
-  const d = read(); d.id = id; d.hp = document.getElementById("hp").value;
+  const d = read(); d.id = id; d.by = by; d.hp = document.getElementById("hp").value;
   if (whyBox.hidden) d.why = ""; if (nameBox.hidden) d.name = "";
   const miss = ["q1", "q2", "q3", "q6"].filter((k) => !d[k] || (k === "q2" && !/^[0-9]{1,3}$/.test(d[k])));
   document.querySelectorAll(".q[data-k]").forEach((q) => q.classList.toggle("miss", miss.includes(q.dataset.k)));

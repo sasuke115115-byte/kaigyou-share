@@ -57,6 +57,18 @@ textarea{min-height:110px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:16px;display:none}
 .decided{background:var(--accent);color:#fff;border:0;text-align:center}
 .decided .cname{color:#fff}
+.ballot{border:2px solid var(--accent)}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:transform .1s,border-color .15s,background .15s}
+.opt:active,.btn:active{transform:scale(.98)}
+.opt .dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--sub)}
+.opt .nm{flex:1;min-width:0}
+.opt b{display:block;font-size:20px;line-height:1.35;word-break:break-word}
+.opt .ck{flex:none;font-size:14px;color:var(--sub)}
+.opt[aria-checked=true]{border-color:var(--accent);background:var(--accent-bg)}
+.opt[aria-checked=true] .dot{border:7px solid var(--accent)}
+#voteBtn:not(:disabled){position:sticky;bottom:12px}
+@media (prefers-reduced-motion:reduce){.opt{transition:none}}
 .basebox{background:var(--accent-bg);border-radius:10px;padding:10px 12px;margin:10px 0}
 .basebox .bi{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:4px 0}
 .x{font:inherit;font-size:15px;background:none;border:1px solid var(--line);border-radius:8px;padding:2px 10px;color:var(--sub);cursor:pointer}
@@ -86,6 +98,7 @@ textarea{min-height:110px;resize:vertical}
   </section>
 
   <div id="decidedBox"></div>
+  <div id="ballotBox"></div>
 
 
   <h2>決めるルール</h2>
@@ -114,7 +127,7 @@ textarea{min-height:110px;resize:vertical}
 
   <h2>まとめ</h2>
   <section class="card" id="summary"></section>
-  <p class="sub">点数：◎3・○2・△1・×0。調べで×の候補と外した候補は入れません。</p>
+  <p class="sub">点数：◎3・○2・△1・×0。調べで×の候補と外した候補は入れません。上の投票とは別です。</p>
 
   <p style="margin-top:24px"><button class="btn ghost" id="reloadBtn">最新にする</button></p>
 </div>
@@ -225,6 +238,34 @@ function renderList() {
   }).join('');
 }
 
+// 投票（1人1票）。票は「コメント」の表に 候補ID＝VOTE、コメント＝候補のID で入る（受け取り役は変えていない）
+// 入れ直した時は、その人の一番新しい行が票になる。票数・結果・過半数になったかは、このページに出さない
+// 自分が入れた名前は、入れたこの端末だけが覚えている（ほかの人の名前を押しても見えない）
+const VOTE = 'vote1';
+const voteKey = () => 'ess-namae-' + (DEMO ? 'demo-' : '') + VOTE + '-' + who;
+let pick = '', sending = false;
+function voteOptions() {
+  return data.candidates.filter(c => !c.removed && (c.check === '○' || c.check === '△'))
+    .sort((a, b) => (a.check === '○' ? 0 : 1) - (b.check === '○' ? 0 : 1) || (a.at < b.at ? -1 : 1));
+}
+function renderBallot() {
+  const ops = voteOptions(), ids = ops.map(c => c.id);
+  if (!ops.length || (data.decided || []).length) { $('ballotBox').innerHTML = ''; return; }
+  const last = data.comments.filter(m => m.id === VOTE && m.who === who).pop();
+  const voted = !!last && ids.includes(last.text);
+  const kept = store.get(voteKey()) || '';
+  const mine = voted && ids.includes(kept) ? kept : '';
+  if (!ids.includes(pick)) pick = '';
+  const sel = pick || mine;
+  const label = sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !sel ? (voted ? '投票済みです' : '1つ選んでください') : sel === mine ? 'この名前に入れました' : voted ? 'この名前に変える' : 'この名前に入れる';
+  $('ballotBox').innerHTML = `<h2>投票</h2><section class="card ballot">
+    <p><b>1人1票。1つ選んで、下のボタンを押してください。</b></p>
+    <p class="sub">何度でも入れ直せます。票数と結果はこのページに出ません。調べが済んで使えそうな案だけが並びます。くわしくは下の「候補」にあります。</p>
+    <div class="opts" role="radiogroup" aria-label="名前を1つ選ぶ">${ops.map(c => `<button class="opt" role="radio" aria-checked="${c.id === sel}" data-opt="${esc(c.id)}"><span class="dot"></span><span class="nm"><b>${esc(c.name)}</b><span class="sub">${esc(c.yomi)}</span></span><span class="ck">調べ ${esc(c.check)}</span></button>`).join('')}</div>
+    <button class="btn" id="voteBtn" ${!who || !sel || sel === mine || sending ? 'disabled' : ''}>${label}</button>
+  </section>`;
+}
+
 function renderSummary() {
   const live = data.candidates.filter(c => !c.removed && c.check !== '×');
   if (!live.length) { $('summary').innerHTML = '<p class="sub">候補が出て評価が付くと、ここに順位が出ます。</p>'; }
@@ -236,7 +277,7 @@ function renderSummary() {
   $('decidedBox').innerHTML = dec.length ? `<section class="card decided"><p>決めたブランドの名前</p><p class="cname">${esc(dec[dec.length - 1].name)}</p></section>` : '';
 }
 
-function renderAll() { renderPeople(); renderBases(); renderList(); renderSummary(); }
+function renderAll() { renderPeople(); renderBallot(); renderBases(); renderList(); renderSummary(); }
 
 async function load(quiet) {
   try { data = await api(); renderAll(); if (!quiet) toast('最新にしました'); }
@@ -244,8 +285,24 @@ async function load(quiet) {
 }
 
 $('people').addEventListener('click', e => {
-  const b = e.target.closest('[data-p]'); if (!b) return;
-  who = b.dataset.p; store.set('ess-namae-who', who); renderAll();
+  const b = e.target.closest('[data-p]'); if (!b || sending) return;
+  who = b.dataset.p; store.set('ess-namae-who', who); pick = ''; renderAll();
+});
+
+$('ballotBox').addEventListener('click', async e => {
+  if (sending) return;
+  const o = e.target.closest('[data-opt]');
+  if (o) { pick = o.dataset.opt; renderBallot(); return; }
+  if (!e.target.closest('#voteBtn') || !who || !pick) return;
+  const id = pick, key = voteKey();
+  sending = true; renderBallot();
+  try {
+    data = await api({ action: 'comment', who, id: VOTE, part: '全体', text: id });
+    store.set(key, id); pick = '';
+    if (navigator.vibrate) navigator.vibrate(30);
+    toast((cand(id) || {}).name + ' に入れました');
+  } catch (er) { toast('送れませんでした。もう一度押してください'); }
+  sending = false; renderAll();
 });
 
 $('baseBox').addEventListener('click', e => {

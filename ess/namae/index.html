@@ -64,6 +64,7 @@ textarea{min-height:110px;resize:vertical}
 .opt .dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--sub)}
 .opt .nm{flex:1;min-width:0}
 .opt b{display:block;font-size:20px;line-height:1.35;word-break:break-word}
+.opt .mean{display:block;font-size:15px;line-height:1.5;margin-top:4px}
 .opt .ck{flex:none;font-size:14px;color:var(--sub)}
 .opt[aria-checked=true]{border-color:var(--accent);background:var(--accent-bg)}
 .opt[aria-checked=true] .dot{border:7px solid var(--accent)}
@@ -242,6 +243,27 @@ function renderList() {
 // 入れ直した時は、その人の一番新しい行が票になる。票数・結果・過半数になったかは、このページに出さない
 // 自分が入れた名前は、入れたこの端末だけが覚えている（ほかの人の名前を押しても見えない）
 const VOTE = 'vote1';
+// 投票の選択肢に添える短い意味（候補のID：文）。出した人の文を短くした物。無い案は、出した人の文の頭をそのまま出す
+const SHORT = {
+  cmwx8uzrg: '一針ずつ。預かった服を1着ずつ手で作り直す。今のロゴ（ES）を生かせる',
+  cmwx8v1mt: '東（East）＋縫い目（Seam）。今のロゴ（ES）を生かせる',
+  cmx373ppz: 'East Side Story の「ストーリー」を残した名前',
+  cmx37solk: '文字を消して書き重ねた羊皮紙。過去を消さず、その上に新しい物語を重ねる',
+  cmx37vdh2: 'ラテン語の「縫い合わせ」が由来。離れていたものを繋ぎ、新しい価値を生む',
+  cmx37wj4a: 'イタリア語で「足跡」。自分が歩んだ道が、誰かの歩く道になる',
+  cmx38jyji: 'Zero＋Distortion の造語。ゼロから作り、既存の枠を壊す',
+  cmx38o0ms: 'Remake＋Distortion の造語。作り直して、既存の枠を壊す',
+  cmx38q0ge: '普通から外れても、新しいことに挑戦し続ける',
+  cmx39sewa: 'もう一度縫う（sew again）。頭の SEWA は「世話」とも読める',
+  cmx3askl5: 'Elsewhere＋Story の造語。まだ知らない場所で、物語が続いていく',
+  cmx3aun49: 'Story＋Rebel（反骨精神）の造語。個性と反骨の物語',
+  cmx4rb8gq: 'Void（0からの始まり）＋Crow（カラス）。何色にも染まらず、我が道を行く',
+  cmx4rfdtc: 'Crow（カラス）＋Re（リメイク）＋Tale（物語）。他人に染まらず、我が道を行く',
+  cmx4rh3jt: 'Neo（新しい・リメイク）＋Crow（カラス）。染まらず、我が道を行く',
+  cmx7sbhdm: 'Raven（カラス＝染まらない）＋Air（空気＝影響されやすい）。対立する2つを理解したい',
+  cmxd7zvxg: 'odd（型にはまらない・片方だけの）＋tale（物語）。半端になった服から新しい物語を作る'
+};
+function shortImi(c) { const t = SHORT[c.id] || String(c.imi || '').replace(/\s+/g, ' ').trim(); return t.length > 60 ? t.slice(0, 60) + '…' : t; }
 const voteKey = () => 'ess-namae-' + (DEMO ? 'demo-' : '') + VOTE + '-' + who;
 let pick = '', sending = false;
 function voteOptions() {
@@ -260,8 +282,8 @@ function renderBallot() {
   const label = sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !sel ? (voted ? '投票済みです' : '1つ選んでください') : sel === mine ? 'この名前に入れました' : voted ? 'この名前に変える' : 'この名前に入れる';
   $('ballotBox').innerHTML = `<h2>投票</h2><section class="card ballot">
     <p><b>1人1票。1つ選んで、下のボタンを押してください。</b></p>
-    <p class="sub">何度でも入れ直せます。票数と結果はこのページに出ません。調べが済んで使えそうな案だけが並びます。くわしくは下の「候補」にあります。</p>
-    <div class="opts" role="radiogroup" aria-label="名前を1つ選ぶ">${ops.map(c => `<button class="opt" role="radio" aria-checked="${c.id === sel}" data-opt="${esc(c.id)}"><span class="dot"></span><span class="nm"><b>${esc(c.name)}</b><span class="sub">${esc(c.yomi)}</span></span><span class="ck">調べ ${esc(c.check)}</span></button>`).join('')}</div>
+    <p class="sub">何度でも入れ直せます。票数と結果はこのページに出ません。調べが済んで使えそうな案だけが並びます。</p>
+    <div class="opts" role="radiogroup" aria-label="名前を1つ選ぶ">${ops.map(c => `<button class="opt" role="radio" aria-checked="${c.id === sel}" data-opt="${esc(c.id)}"><span class="dot"></span><span class="nm"><b>${esc(c.name)}</b><span class="sub">${esc(c.yomi)}</span><span class="mean">${esc(shortImi(c))}</span></span><span class="ck">調べ ${esc(c.check)}</span></button>`).join('')}</div>
     <button class="btn" id="voteBtn" ${!who || !sel || sel === mine || sending ? 'disabled' : ''}>${label}</button>
   </section>`;
 }

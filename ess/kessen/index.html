@@ -15,7 +15,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:18px;line-height:1.6}
 main{max-width:560px;margin:0 auto;padding:16px 16px 96px}
 h1{font-size:26px;margin:8px 0 4px}
-h2{font-size:21px;margin:26px 0 10px}
+h2{font-size:21px;margin:28px 0 10px}
 p{margin:6px 0}
 a{color:var(--accent)}
 .sub{color:var(--sub);font-size:16px}
@@ -30,33 +30,49 @@ a{color:var(--accent)}
 .p0{color:var(--p0)}.p1{color:var(--p1)}.p2{color:var(--p2)}.p3{color:var(--p3)}
 .p0[aria-pressed=true]{background:var(--p0bg)}.p1[aria-pressed=true]{background:var(--p1bg)}.p2[aria-pressed=true]{background:var(--p2bg)}.p3[aria-pressed=true]{background:var(--p3bg)}
 .status{background:var(--warn-bg);border-color:transparent}
+.decided{background:var(--accent);color:#fff;border:0;text-align:center}
+.decided .cname{color:#fff;font-size:30px}
+.steps{display:flex;gap:6px;margin:0 0 8px;font-size:15px;font-weight:600}
+.steps span{padding:2px 10px;border-radius:999px;background:var(--line);color:var(--sub)}
+.steps span.now{background:var(--accent);color:#fff}
 .prog{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pg{font-size:15px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--sub)}
 .pg.done{background:var(--accent-bg);color:var(--accent)}
-.opts{display:grid;gap:10px;margin:12px 0}
-.opt{padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);transition:border-color .15s}
-.opt.done{border-color:var(--accent)}
-.marks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
-.mark{font:inherit;font-size:26px;padding:10px 0;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:transform .1s,background .15s}
-.mark:active{transform:scale(.94)}
-.mark:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.mark[aria-checked=true]{border-color:var(--accent);background:var(--accent);color:#fff}
+.q{font-weight:700;margin:16px 0 4px}
+.q:first-child{margin-top:0}
+.hint{color:var(--sub);font-size:15px;margin:0 0 8px}
+.picks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}
+.pick{font:inherit;font-size:17px;font-weight:600;padding:12px 4px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;word-break:break-word;transition:transform .1s,background .15s}
+.pick:active{transform:scale(.96)}
+.pick[aria-checked=true]{border-color:var(--accent);background:var(--accent);color:#fff}
+.pick.none{grid-column:1/-1}
+textarea{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:84px;resize:vertical}
+.err{color:var(--bad);font-size:16px;margin:8px 0 0}
+.note{font-size:15px;color:var(--accent);font-weight:600;margin:0 0 10px}
+.say{padding:12px 0;border-bottom:1px solid var(--line)}
+.say:last-child{border-bottom:0}
+.say .nm{font-weight:700}
+.say p{margin:4px 0;font-size:16px}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:6px}
+.tag.good{background:var(--accent-bg);color:var(--accent)}.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.opt{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin:10px 0}
 .cname{font-size:24px;font-weight:700;line-height:1.3;word-break:break-word}
 .yomi{color:var(--sub);font-size:16px}
 .who{font-size:14px;color:var(--sub);margin-top:2px}
 .imi{white-space:pre-wrap;font-size:16px;margin:10px 0 0}
 .check{font-size:15px;font-weight:600;padding:8px 10px;border-radius:8px;margin:8px 0 0}
 .check.ok{background:var(--accent-bg);color:var(--accent)}.check.ng{background:var(--bad-bg);color:var(--bad)}.check.wait{background:var(--line);color:var(--sub)}
-.check span{display:block;font-weight:400;white-space:pre-line;margin-top:4px}
-#voteBtn:not(:disabled){position:sticky;bottom:12px}
+details{margin-top:6px}
+summary{font-size:15px;color:var(--accent);font-weight:600;cursor:pointer;padding:4px 0}
+.memo{white-space:pre-line;font-size:15px;color:var(--sub);margin:4px 0 0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:16px;display:none}
-@media (prefers-reduced-motion:reduce){.opt,.btn,.mark{transition:none}}
+@media (prefers-reduced-motion:reduce){.btn,.pick{transition:none}}
 </style>
 </head>
 <body>
 <main>
 <h1>ブランドの名前 再投票</h1>
-<p class="sub">1回目の投票で名前が割れた時に、票が入った案だけでもう一度選ぶ所です。</p>
+<p class="sub">1回目の投票で割れた4案から、文で考えを出し合って決める所です。集まらずに、空いた時間に書けます。</p>
 
 <section class="card">
   <p style="font-weight:600;margin:0 0 8px">あなたは誰ですか</p>
@@ -70,18 +86,17 @@ a{color:var(--accent)}
 </main>
 <div class="toast" id="toast"></div>
 <script>
-// データは「ブランドの名前を決める」と同じ表（Google スプレッドシート「ESS 名前を決める（データ）」）を使う。受け取り役は変えていない
-// 1回目の票：「コメント」の表で 候補ID＝vote1 の行。4人目が入れた時点で締め、その時の各人の一番新しい票で数える（後から入れ直しても、ここの案は変わらない）
-// 4人目の時点で2票以上の名前が無ければ、票が入った名前だけを並べて再投票する
-// 再投票は点数の形：1人が全部の案に ◎○△× を付けて1回で送る。表の「コメント」に 候補ID＝ROUND、コメント＝「候補ID=印」を , でつないだ文 で1行入る（同じ人は一番新しい行が有効）
-// 数え方：◎3・○2・△1・×0 の合計。点数と結果は、このページに出さない。もう一度やり直す時は ROUND を変え、FROM に締めた回を入れる
-// ?demo を付けると、表は読むだけで、票はこの端末の中だけに入る
+// データは「ブランドの名前を決める」と同じ表（Google スプレッドシート「ESS 名前を決める（データ）」）。受け取り役は変えていない
+// 案：「コメント」の 候補ID＝FROM（1回目の票）。4人目が入れた時点で締め、2票の名前が無ければ、票が入った名前を並べる
+// ① 書く：候補ID＝WRITE の行。コメントに {o:推す案, or:理由, n:困る案（無ければ空）, nr:理由} を JSON で入れる
+//    4人全員が書くまで、ほかの人の文はこのページに出さない（ほかの人に引っ張られないため）。4人目が書いた時点で締め、その時の各人の一番新しい行を出す
+// ③ 決める：候補ID＝FINAL の行。コメントに {o:案, w:ひとこと}。4人の一番新しい行が同じ案になったら決まり
+// やり直す時は WRITE・FINAL を新しい名前に変える。?demo を付けると、表は読むだけで、書いた物はこの端末の中だけに入る
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw-STB-U71FrGXryUZ7j9UkD7lj9CM7BUf7TmISwqKi9_sUZW4X6oAnXUKr-BvjJ5z7PA/exec';
 const NAMAE_URL = '../namae/';
 const PEOPLE = ['富士栄', '下原', '稲葉', '曲渕'];
-const FROM = 'vote1';
-const ROUND = 'kessen1';
-const MARKS = ['◎', '○', '△', '×'];
+const FROM = 'vote1', WRITE = 'kz1', FINAL = 'kz2';
+const MAX = 180;
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const $ = id => document.getElementById(id);
@@ -90,11 +105,14 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 let who = store.get('ess-namae-who') || '';
-let data = null, picks = {}, sending = false, failed = false;
+let data = null, sending = false, failed = false;
+let draft = null, fin = null, err = '';
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2200); }
 function cand(id) { return data.candidates.find(c => c.id === id); }
+function nm(id) { const c = id && cand(id); return c ? c.name : ''; }
+function json(t) { try { return JSON.parse(t); } catch (e) { return null; } }
 
 const DEMO_KEY = 'ess-kessen-demo';
 async function api(body) {
@@ -132,20 +150,82 @@ function firstRound() {
   return { done: true, split, options };
 }
 
-function renderPeople() {
-  $('people').innerHTML = PEOPLE.map((p, i) => `<button class="person p${i}" aria-pressed="${p === who}" data-p="${esc(p)}">${esc(p)}</button>`).join('');
-  $('whoNote').textContent = who ? who + ' として投票します。違う時は押し直してください。' : '最初に選んでください。次からは覚えています。';
+// ① の文：4人目が書いた時点で締める
+function writings(ids) {
+  const w = {};
+  let open = false;
+  for (const m of data.comments) {
+    if (m.id !== WRITE || !PEOPLE.includes(m.who)) continue;
+    const j = json(m.text);
+    if (!j || !ids.includes(j.o) || !j.or) continue;
+    w[m.who] = j;
+    if (Object.keys(w).length === PEOPLE.length) { open = true; break; }
+  }
+  return { w, open };
+}
+function finals(ids) {
+  const f = {};
+  data.comments.forEach(m => { if (m.id !== FINAL || !PEOPLE.includes(m.who)) return; const j = json(m.text); if (j && ids.includes(j.o)) f[m.who] = j; });
+  return f;
 }
 
-function progress(voted, label) {
-  return `<div class="prog">${PEOPLE.map(p => `<span class="pg ${voted.includes(p) ? 'done' : ''}">${esc(p)} ${voted.includes(p) ? label : 'まだ'}</span>`).join('')}</div>`;
+function renderPeople() {
+  $('people').innerHTML = PEOPLE.map((p, i) => `<button class="person p${i}" aria-pressed="${p === who}" data-p="${esc(p)}">${esc(p)}</button>`).join('');
+  $('whoNote').textContent = who ? who + ' として書きます。違う時は押し直してください。' : '最初に選んでください。次からは覚えています。';
 }
+const progress = (done, label) => `<div class="prog">${PEOPLE.map(p => `<span class="pg ${done.includes(p) ? 'done' : ''}">${esc(p)} ${done.includes(p) ? label : 'まだ'}</span>`).join('')}</div>`;
+const steps = n => `<div class="steps">${['① 書く', '② 読む', '③ 決める'].map((s, i) => `<span class="${i + 1 === n ? 'now' : ''}">${s}</span>`).join('')}</div>`;
+const picks = (ops, key, val, none) => `<div class="picks" role="radiogroup">${ops.map(c => `<button class="pick" role="radio" aria-checked="${val === c.id}" data-k="${key}" data-v="${esc(c.id)}">${esc(c.name)}</button>`).join('')}${none ? `<button class="pick none" role="radio" aria-checked="${val === 'none'}" data-k="${key}" data-v="none">困る案はない</button>` : ''}</div>`;
 
 function checkBox(c) {
   const k = c.check === '○' ? ['ok', '調べ：○ 使えそう'] : c.check === '×' ? ['ng', '調べ：× 使えない'] : c.check === '△' ? ['wait', '調べ：△ 気になる点あり'] : ['wait', '調べ：まだ'];
-  return `<p class="check ${k[0]}">${k[1]}${c.checkMemo ? '<span>' + esc(c.checkMemo) + '</span>' : ''}</p>`;
+  return `<p class="check ${k[0]}">${k[1]}</p>${c.checkMemo ? `<details><summary>調べの中身</summary><p class="memo">${esc(c.checkMemo)}</p></details>` : ''}`;
+}
+const cards = ops => `<h2>4つの案</h2>${ops.map(c => `<div class="opt">
+  <div class="cname">${esc(c.name)}</div>${c.yomi ? `<div class="yomi">${esc(c.yomi)}</div>` : ''}<div class="who">${esc(c.who)}さんの案</div>
+  <p class="imi"><b>込めた意味</b><br>${esc(c.imi || '（書かれていません）')}</p>
+  ${checkBox(c)}
+</div>`).join('')}`;
+
+function writeForm(ops, mine) {
+  if (!draft) draft = mine ? { o: mine.o, or: mine.or, n: mine.n || 'none', nr: mine.nr || '' } : { o: '', or: '', n: '', nr: '' };
+  const changed = !mine || ['o', 'or', 'n', 'nr'].some(k => (draft[k] || '') !== (k === 'n' ? (mine.n || 'none') : (mine[k] || '')));
+  return `<section class="card">
+    ${mine ? '<p class="note">書き終わっています。4人がそろうまでは書き直せます。</p>' : ''}
+    <p class="q">1. 一番推す案と、その理由</p>
+    <p class="hint">1回目と違う案でもかまいません。</p>
+    ${picks(ops, 'o', draft.o)}
+    <textarea data-t="or" maxlength="${MAX}" placeholder="理由をひとこと（例：タグにした時に読みやすく、リメイクの意味が伝わる）">${esc(draft.or)}</textarea>
+    <p class="q">2. 使われたら困る案と、その理由</p>
+    <p class="hint">無ければ「困る案はない」を押してください。</p>
+    ${picks(ops, 'n', draft.n, true)}
+    ${draft.n && draft.n !== 'none' ? `<textarea data-t="nr" maxlength="${MAX}" placeholder="理由をひとこと（例：読み方が割れて、口で伝えにくい）">${esc(draft.nr)}</textarea>` : ''}
+    ${err ? `<p class="err">${esc(err)}</p>` : ''}
+    <p style="margin-top:14px"><button class="btn" id="sendWrite" ${!who || sending || !changed ? 'disabled' : ''}>${sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : mine && !changed ? '送りました' : mine ? '書き直して送る' : '送る'}</button></p>
+  </section>`;
 }
 
+function readList(w) {
+  return `<section class="card">${PEOPLE.map(p => { const j = w[p]; return `<div class="say"><span class="nm">${esc(p)}</span>
+    <p><span class="tag good">推す</span><b>${esc(nm(j.o))}</b>：${esc(j.or)}</p>
+    <p><span class="tag bad">困る</span>${j.n ? `<b>${esc(nm(j.n))}</b>：${esc(j.nr)}` : 'なし'}</p></div>`; }).join('')}</section>`;
+}
+
+function finalForm(ops, f) {
+  const mine = f[who];
+  if (!fin) fin = mine ? { o: mine.o, w: mine.w || '' } : { o: '', w: '' };
+  const changed = !mine || fin.o !== mine.o || fin.w !== (mine.w || '');
+  const pressed = PEOPLE.filter(p => f[p]);
+  return `<h2>③ この名前でいく</h2>
+    <section class="card">
+      <p class="hint">みんなの文を読んでから選んでください。4人が同じ名前を選んだ時に決まります。誰が何を選んだかは、ここで全員に見えます。</p>
+      ${picks(ops, 'f', fin.o)}
+      <textarea data-t="w" maxlength="${MAX}" placeholder="この名前でどう推していくか、ひとこと（なくても送れます）">${esc(fin.w)}</textarea>
+      ${err ? `<p class="err">${esc(err)}</p>` : ''}
+      <p style="margin-top:14px"><button class="btn" id="sendFinal" ${!who || sending || !fin.o || !changed ? 'disabled' : ''}>${sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !fin.o ? '1つ選んでください' : mine && !changed ? '送りました' : 'この名前でいく'}</button></p>
+    </section>
+    ${pressed.length ? `<section class="card">${pressed.map(p => `<div class="say"><span class="nm">${esc(p)}</span><p><b>${esc(nm(f[p].o))}</b>${f[p].w ? '：' + esc(f[p].w) : ''}</p></div>`).join('')}</section>` : ''}`;
+}
 
 function render() {
   renderPeople();
@@ -153,42 +233,31 @@ function render() {
   const r = firstRound();
   if (!r.done) {
     $('box').innerHTML = `<section class="card status"><p><b>1回目の投票がそろうのを待っています。</b></p>
-      <p class="sub">4人全員が入れた時に名前が割れていたら、ここに再投票の案が出ます。1回目は<a href="${NAMAE_URL}">ブランドの名前を決める</a>のページで入れてください。</p>
-      ${progress(r.voted, '投票済み')}</section>`;
+      <p class="sub">1回目は<a href="${NAMAE_URL}">ブランドの名前を決める</a>のページで入れてください。</p>${progress(r.voted, '投票済み')}</section>`;
     return;
   }
-  if (!r.split) {
-    $('box').innerHTML = `<section class="card status"><p><b>1回目で2票入った名前があるため、再投票はありません。</b></p><p class="sub">次の進め方は、4人で決めてください。</p></section>`;
-    return;
-  }
+  if (!r.split) { $('box').innerHTML = `<section class="card status"><p><b>1回目で2票入った名前があるため、再投票はありません。</b></p></section>`; return; }
   const ops = r.options, ids = ops.map(c => c.id);
-  const latest = {};
-  data.comments.filter(m => m.id === ROUND && PEOPLE.includes(m.who)).forEach(m => { const s = parseMarks(m.text, ids); if (s) latest[m.who] = s; });
-  const voted = PEOPLE.filter(p => latest[p]);
-  const mine = latest[who] || {};
-  const cur = id => picks[id] || mine[id] || '';
-  const full = ids.every(cur), changed = ids.some(id => cur(id) !== (mine[id] || ''));
-  const left = ids.filter(id => !cur(id)).length;
-  const label = sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !full ? `あと${left}つ付けてください` : !changed ? 'この点数で送りました' : voted.includes(who) ? 'この点数に変える' : 'この点数で送る';
-  $('box').innerHTML = `<section class="card status"><p><b>1回目は4人の票が全部ちがう名前に分かれました。</b></p>
-      <p class="sub">票が入った${ops.length}つの名前の全部に ◎○△× を付けて、最後に送ってください。何度でも付け直せます。点数と結果はこのページに出ません。</p>
-      ${progress(voted, '送った')}</section>
-    <h2>全部に付けてください</h2>
-    <p class="sub">◎ とても良い／○ 良い／△ 使えなくはない／× 使いたくない。◎ をいくつ付けてもかまいません。込めた意味は出した人の文、調べは商標・SNS・同じ名前を調べた結果です。</p>
-    <div class="opts">${ops.map(c => `<div class="opt ${cur(c.id) ? 'done' : ''}">
-      <div class="cname">${esc(c.name)}</div>${c.yomi ? `<div class="yomi">${esc(c.yomi)}</div>` : ''}<div class="who">${esc(c.who)}さんの案</div>
-      <p class="imi"><b>込めた意味</b><br>${esc(c.imi || '（書かれていません）')}</p>
-      ${checkBox(c)}
-      <div class="marks" role="radiogroup" aria-label="${esc(c.name)} の点数">${MARKS.map(m => `<button class="mark" role="radio" aria-checked="${cur(c.id) === m}" aria-label="${esc(c.name)} に ${m}" data-id="${esc(c.id)}" data-m="${m}">${m}</button>`).join('')}</div>
-    </div>`).join('')}</div>
-    <button class="btn" id="voteBtn" ${!who || !full || !changed || sending ? 'disabled' : ''}>${label}</button>`;
-}
-
-// 「候補ID=印,候補ID=印…」を読む。今の案が全部そろっている行だけを票にする
-function parseMarks(text, ids) {
-  const o = {};
-  String(text || '').split(',').forEach(p => { const [k, v] = p.split('='); if (ids.includes(k) && MARKS.includes(v)) o[k] = v; });
-  return ids.every(id => o[id]) ? o : null;
+  const { w, open } = writings(ids);
+  const wrote = PEOPLE.filter(p => w[p]);
+  if (!open) {
+    $('box').innerHTML = `<section class="card status">${steps(1)}
+        <p><b>下の2つに答えて送ってください。</b></p>
+        <p class="sub">4人全員が送るまで、ほかの人の文は誰にも見えません。そろった時に全員の文が一度に開きます。</p>
+        ${progress(wrote, '送った')}</section>
+      ${writeForm(ops, w[who])}
+      ${cards(ops)}`;
+    return;
+  }
+  const f = finals(ids), pressed = PEOPLE.filter(p => f[p]);
+  const same = pressed.length === PEOPLE.length && pressed.every(p => f[p].o === f[pressed[0]].o);
+  const top = same
+    ? `<section class="card decided"><p>4人そろって決まりました</p><p class="cname">${esc(nm(f[pressed[0]].o))}</p></section>`
+    : `<section class="card status">${steps(pressed.length ? 3 : 2)}
+        <p><b>4人の文が開きました。読んでから、下の③で1つ選んでください。</b></p>
+        <p class="sub">${pressed.length === PEOPLE.length ? '4人の選んだ名前がそろっていません。みんなの文を読み直し、グループLINEで話してから選び直してください。' : '気になる所はグループLINEで聞いてください。選び直しは何度でもできます。'}</p>
+        ${progress(pressed, '選んだ')}</section>`;
+  $('box').innerHTML = `${top}<h2>② みんなの文</h2>${readList(w)}${finalForm(ops, f)}${cards(ops)}`;
 }
 
 async function load(quiet) {
@@ -198,36 +267,53 @@ async function load(quiet) {
 
 $('people').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b || sending) return;
-  who = b.dataset.p; store.set('ess-namae-who', who); picks = {}; render();
+  who = b.dataset.p; store.set('ess-namae-who', who); draft = null; fin = null; err = ''; render();
 });
 
-$('box').addEventListener('click', async e => {
-  if (sending) return;
-  const m = e.target.closest('[data-m]');
-  if (m) {
-    if (!who) { toast('先に自分の名前を選んでください'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    picks[m.dataset.id] = m.dataset.m;
-    if (navigator.vibrate) navigator.vibrate(10);
-    const y = window.scrollY; render(); window.scrollTo(0, y);
-    return;
-  }
-  if (!e.target.closest('#voteBtn') || !who) return;
-  const r = firstRound(); if (!r.done || !r.split) return;
-  const prev = {};
-  data.comments.filter(x => x.id === ROUND && x.who === who).forEach(x => { const s = parseMarks(x.text, r.options.map(c => c.id)); if (s) Object.assign(prev, s); });
-  const text = r.options.map(c => c.id + '=' + (picks[c.id] || prev[c.id])).join(',');
-  sending = true; render();
+$('box').addEventListener('input', e => {
+  const t = e.target.closest('[data-t]'); if (!t) return;
+  const k = t.dataset.t;
+  if (k === 'w') fin.w = t.value; else draft[k] = t.value;
+  const b = $('sendWrite') || $('sendFinal'); if (b && who && !sending) { b.disabled = false; b.textContent = k === 'w' ? 'この名前でいく' : (b.textContent === '送る' ? '送る' : '書き直して送る'); }
+});
+
+async function send(id, obj, msg) {
+  sending = true; err = ''; render();
   try {
-    data = await api({ action: 'comment', who, id: ROUND, part: '全体', text });
-    picks = {};
+    data = await api({ action: 'comment', who, id, part: '全体', text: JSON.stringify(obj) });
+    draft = null; fin = null;
     if (navigator.vibrate) navigator.vibrate(30);
-    toast('点数を送りました');
+    toast(msg);
   } catch (er) { toast('送れませんでした。もう一度押してください'); }
   sending = false; render();
+}
+
+$('box').addEventListener('click', e => {
+  if (sending) return;
+  const p = e.target.closest('[data-k]');
+  if (p) {
+    if (!who) { toast('先に自分の名前を選んでください'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const y = window.scrollY;
+    if (p.dataset.k === 'f') fin.o = p.dataset.v; else draft[p.dataset.k] = p.dataset.v;
+    if (navigator.vibrate) navigator.vibrate(10);
+    err = ''; render(); window.scrollTo(0, y);
+    return;
+  }
+  if (e.target.closest('#sendWrite')) {
+    const d = draft;
+    if (!d.o || !d.or.trim()) { err = '1. の案を選び、理由を書いてください'; render(); return; }
+    if (!d.n) { err = '2. の案を選ぶか、「困る案はない」を押してください'; render(); return; }
+    if (d.n !== 'none' && !d.nr.trim()) { err = '2. の理由を書いてください'; render(); return; }
+    send(WRITE, { o: d.o, or: d.or.trim(), n: d.n === 'none' ? '' : d.n, nr: d.n === 'none' ? '' : d.nr.trim() }, '送りました');
+  }
+  if (e.target.closest('#sendFinal')) {
+    if (!fin.o) return;
+    send(FINAL, { o: fin.o, w: fin.w.trim() }, nm(fin.o) + ' を選びました');
+  }
 });
 
 $('reloadBtn').addEventListener('click', () => load(false));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sending) load(true); });
 
 render();
 load(true);

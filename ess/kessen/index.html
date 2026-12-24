@@ -45,7 +45,7 @@ a{color:var(--accent)}
 .pick{font:inherit;font-size:17px;font-weight:600;padding:12px 4px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;word-break:break-word;transition:transform .1s,background .15s}
 .pick:active{transform:scale(.96)}
 .pick[aria-checked=true]{border-color:var(--accent);background:var(--accent);color:#fff}
-.pick.none{grid-column:1/-1}
+
 textarea{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:84px;resize:vertical}
 .err{color:var(--bad);font-size:16px;margin:8px 0 0}
 .note{font-size:15px;color:var(--accent);font-weight:600;margin:0 0 10px}
@@ -54,7 +54,7 @@ textarea{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:10px;
 .say .nm{font-weight:700}
 .say p{margin:4px 0;font-size:16px}
 .tag{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:6px}
-.tag.good{background:var(--accent-bg);color:var(--accent)}.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.tag.good{background:var(--accent-bg);color:var(--accent)}.tag.next{background:var(--line);color:var(--sub)}
 .opt{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin:10px 0}
 .cname{font-size:24px;font-weight:700;line-height:1.3;word-break:break-word}
 .yomi{color:var(--sub);font-size:16px}
@@ -88,7 +88,7 @@ summary{font-size:15px;color:var(--accent);font-weight:600;cursor:pointer;paddin
 <script>
 // データは「ブランドの名前を決める」と同じ表（Google スプレッドシート「ESS 名前を決める（データ）」）。受け取り役は変えていない
 // 案：「コメント」の 候補ID＝FROM（1回目の票）。4人目が入れた時点で締め、2票の名前が無ければ、票が入った名前を並べる
-// ① 書く：候補ID＝WRITE の行。コメントに {o:推す案, or:理由, n:困る案（無ければ空）, nr:理由} を JSON で入れる
+// ① 書く：候補ID＝WRITE の行。コメントに {o:推す案, or:理由, n:次に良い案, nr:理由} を JSON で入れる
 //    4人全員が書くまで、ほかの人の文はこのページに出さない（ほかの人に引っ張られないため）。4人目が書いた時点で締め、その時の各人の一番新しい行を出す
 // ③ 決める：候補ID＝FINAL の行。コメントに {o:案, w:ひとこと}。4人の一番新しい行が同じ案になったら決まり
 // やり直す時は WRITE・FINAL を新しい名前に変える。?demo を付けると、表は読むだけで、書いた物はこの端末の中だけに入る
@@ -157,7 +157,7 @@ function writings(ids) {
   for (const m of data.comments) {
     if (m.id !== WRITE || !PEOPLE.includes(m.who)) continue;
     const j = json(m.text);
-    if (!j || !ids.includes(j.o) || !j.or) continue;
+    if (!j || !ids.includes(j.o) || !j.or || !ids.includes(j.n)) continue;
     w[m.who] = j;
     if (Object.keys(w).length === PEOPLE.length) { open = true; break; }
   }
@@ -175,7 +175,7 @@ function renderPeople() {
 }
 const progress = (done, label) => `<div class="prog">${PEOPLE.map(p => `<span class="pg ${done.includes(p) ? 'done' : ''}">${esc(p)} ${done.includes(p) ? label : 'まだ'}</span>`).join('')}</div>`;
 const steps = n => `<div class="steps">${['① 書く', '② 読む', '③ 決める'].map((s, i) => `<span class="${i + 1 === n ? 'now' : ''}">${s}</span>`).join('')}</div>`;
-const picks = (ops, key, val, none) => `<div class="picks" role="radiogroup">${ops.map(c => `<button class="pick" role="radio" aria-checked="${val === c.id}" data-k="${key}" data-v="${esc(c.id)}">${esc(c.name)}</button>`).join('')}${none ? `<button class="pick none" role="radio" aria-checked="${val === 'none'}" data-k="${key}" data-v="none">困る案はない</button>` : ''}</div>`;
+const picks = (ops, key, val) => `<div class="picks" role="radiogroup">${ops.map(c => `<button class="pick" role="radio" aria-checked="${val === c.id}" data-k="${key}" data-v="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>`;
 
 function checkBox(c) {
   const k = c.check === '○' ? ['ok', '調べ：○ 使えそう'] : c.check === '×' ? ['ng', '調べ：× 使えない'] : c.check === '△' ? ['wait', '調べ：△ 気になる点あり'] : ['wait', '調べ：まだ'];
@@ -188,18 +188,18 @@ const cards = ops => `<h2>4つの案</h2>${ops.map(c => `<div class="opt">
 </div>`).join('')}`;
 
 function writeForm(ops, mine) {
-  if (!draft) draft = mine ? { o: mine.o, or: mine.or, n: mine.n || 'none', nr: mine.nr || '' } : { o: '', or: '', n: '', nr: '' };
-  const changed = !mine || ['o', 'or', 'n', 'nr'].some(k => (draft[k] || '') !== (k === 'n' ? (mine.n || 'none') : (mine[k] || '')));
+  if (!draft) draft = mine ? { o: mine.o, or: mine.or, n: mine.n, nr: mine.nr } : { o: '', or: '', n: '', nr: '' };
+  const changed = !mine || ['o', 'or', 'n', 'nr'].some(k => (draft[k] || '') !== (mine[k] || ''));
   return `<section class="card">
     ${mine ? '<p class="note">書き終わっています。4人がそろうまでは書き直せます。</p>' : ''}
     <p class="q">1. 一番推す案と、その理由</p>
     <p class="hint">1回目と違う案でもかまいません。</p>
     ${picks(ops, 'o', draft.o)}
     <textarea data-t="or" maxlength="${MAX}" placeholder="理由をひとこと（例：タグにした時に読みやすく、リメイクの意味が伝わる）">${esc(draft.or)}</textarea>
-    <p class="q">2. 使われたら困る案と、その理由</p>
-    <p class="hint">無ければ「困る案はない」を押してください。</p>
-    ${picks(ops, 'n', draft.n, true)}
-    ${draft.n && draft.n !== 'none' ? `<textarea data-t="nr" maxlength="${MAX}" placeholder="理由をひとこと（例：読み方が割れて、口で伝えにくい）">${esc(draft.nr)}</textarea>` : ''}
+    <p class="q">2. 1. の次に良いと思う案と、その理由</p>
+    <p class="hint">1. で選んだ案のほかから、1つ選んでください。</p>
+    ${draft.o ? picks(ops.filter(c => c.id !== draft.o), 'n', draft.n) : '<p class="hint">先に 1. で案を選ぶと、ここに出ます。</p>'}
+    <textarea data-t="nr" maxlength="${MAX}" placeholder="理由をひとこと（例：響きが覚えやすく、タグにした時に映える）">${esc(draft.nr)}</textarea>
     ${err ? `<p class="err">${esc(err)}</p>` : ''}
     <p style="margin-top:14px"><button class="btn" id="sendWrite" ${!who || sending || !changed ? 'disabled' : ''}>${sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : mine && !changed ? '送りました' : mine ? '書き直して送る' : '送る'}</button></p>
   </section>`;
@@ -208,7 +208,7 @@ function writeForm(ops, mine) {
 function readList(w) {
   return `<section class="card">${PEOPLE.map(p => { const j = w[p]; return `<div class="say"><span class="nm">${esc(p)}</span>
     <p><span class="tag good">推す</span><b>${esc(nm(j.o))}</b>：${esc(j.or)}</p>
-    <p><span class="tag bad">困る</span>${j.n ? `<b>${esc(nm(j.n))}</b>：${esc(j.nr)}` : 'なし'}</p></div>`; }).join('')}</section>`;
+    <p><span class="tag next">次に良い</span><b>${esc(nm(j.n))}</b>：${esc(j.nr)}</p></div>`; }).join('')}</section>`;
 }
 
 function finalForm(ops, f) {
@@ -295,6 +295,7 @@ $('box').addEventListener('click', e => {
     if (!who) { toast('先に自分の名前を選んでください'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const y = window.scrollY;
     if (p.dataset.k === 'f') fin.o = p.dataset.v; else draft[p.dataset.k] = p.dataset.v;
+    if (p.dataset.k === 'o' && draft.n === draft.o) draft.n = '';
     if (navigator.vibrate) navigator.vibrate(10);
     err = ''; render(); window.scrollTo(0, y);
     return;
@@ -302,9 +303,8 @@ $('box').addEventListener('click', e => {
   if (e.target.closest('#sendWrite')) {
     const d = draft;
     if (!d.o || !d.or.trim()) { err = '1. の案を選び、理由を書いてください'; render(); return; }
-    if (!d.n) { err = '2. の案を選ぶか、「困る案はない」を押してください'; render(); return; }
-    if (d.n !== 'none' && !d.nr.trim()) { err = '2. の理由を書いてください'; render(); return; }
-    send(WRITE, { o: d.o, or: d.or.trim(), n: d.n === 'none' ? '' : d.n, nr: d.n === 'none' ? '' : d.nr.trim() }, '送りました');
+    if (!d.n || !d.nr.trim()) { err = '2. の案を選び、理由を書いてください'; render(); return; }
+    send(WRITE, { o: d.o, or: d.or.trim(), n: d.n, nr: d.nr.trim() }, '送りました');
   }
   if (e.target.closest('#sendFinal')) {
     if (!fin.o) return;

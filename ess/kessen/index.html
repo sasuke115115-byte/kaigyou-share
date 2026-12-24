@@ -146,7 +146,7 @@ function firstRound() {
   const count = {};
   Object.values(latest).forEach(id => count[id] = (count[id] || 0) + 1);
   const split = Math.max(...Object.values(count)) < 2;
-  const options = Object.keys(count).map(cand).sort((a, b) => a.at < b.at ? -1 : 1);
+  const options = Object.keys(count).map(cand).sort((a, b) => a.name.localeCompare(b.name));
   return { done: true, split, options };
 }
 
@@ -182,7 +182,7 @@ function checkBox(c) {
   return `<p class="check ${k[0]}">${k[1]}</p>${c.checkMemo ? `<details><summary>調べの中身</summary><p class="memo">${esc(c.checkMemo)}</p></details>` : ''}`;
 }
 const cards = ops => `<h2>4つの案</h2>${ops.map(c => `<div class="opt">
-  <div class="cname">${esc(c.name)}</div>${c.yomi ? `<div class="yomi">${esc(c.yomi)}</div>` : ''}<div class="who">${esc(c.who)}さんの案</div>
+  <div class="cname">${esc(c.name)}</div>${c.yomi ? `<div class="yomi">${esc(c.yomi)}</div>` : ''}
   <p class="imi"><b>込めた意味</b><br>${esc(c.imi || '（書かれていません）')}</p>
   ${checkBox(c)}
 </div>`).join('')}`;

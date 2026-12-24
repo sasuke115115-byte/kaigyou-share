@@ -34,16 +34,15 @@ a{color:var(--accent)}
 .pg{font-size:15px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--sub)}
 .pg.done{background:var(--accent-bg);color:var(--accent)}
 .opts{display:grid;gap:10px;margin:12px 0}
-.opt{display:block;width:100%;text-align:left;font:inherit;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:transform .1s,border-color .15s,background .15s}
-.opt:active{transform:scale(.99)}
-.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.opt[aria-checked=true]{border-color:var(--accent);background:var(--accent-bg)}
-.head{display:flex;align-items:center;gap:12px}
-.dot{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--sub)}
-.opt[aria-checked=true] .dot{border:8px solid var(--accent)}
+.opt{padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);transition:border-color .15s}
+.opt.done{border-color:var(--accent)}
+.marks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.mark{font:inherit;font-size:26px;padding:10px 0;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:transform .1s,background .15s}
+.mark:active{transform:scale(.94)}
+.mark:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mark[aria-checked=true]{border-color:var(--accent);background:var(--accent);color:#fff}
 .cname{font-size:24px;font-weight:700;line-height:1.3;word-break:break-word}
 .yomi{color:var(--sub);font-size:16px}
-.mean{font-weight:600;margin:10px 0 0}
 .who{font-size:14px;color:var(--sub);margin-top:2px}
 .imi{white-space:pre-wrap;font-size:16px;margin:10px 0 0}
 .check{font-size:15px;font-weight:600;padding:8px 10px;border-radius:8px;margin:8px 0 0}
@@ -51,7 +50,7 @@ a{color:var(--accent)}
 .check span{display:block;font-weight:400;white-space:pre-line;margin-top:4px}
 #voteBtn:not(:disabled){position:sticky;bottom:12px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:16px;display:none}
-@media (prefers-reduced-motion:reduce){.opt,.btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.opt,.btn,.mark{transition:none}}
 </style>
 </head>
 <body>
@@ -73,14 +72,16 @@ a{color:var(--accent)}
 <script>
 // データは「ブランドの名前を決める」と同じ表（Google スプレッドシート「ESS 名前を決める（データ）」）を使う。受け取り役は変えていない
 // 1回目の票：「コメント」の表で 候補ID＝vote1 の行。4人目が入れた時点で締め、その時の各人の一番新しい票で数える（後から入れ直しても、ここの案は変わらない）
-// 4人目の時点で2票以上の名前が無ければ、票が入った名前だけを並べて再投票する。再投票の票は 候補ID＝ROUND の行に入る（同じ人は一番新しい行が有効）
-// 票数と結果は、このページに出さない。もう一度やり直す時は ROUND を変え、FROM に締めた回を入れる
+// 4人目の時点で2票以上の名前が無ければ、票が入った名前だけを並べて再投票する
+// 再投票は点数の形：1人が全部の案に ◎○△× を付けて1回で送る。表の「コメント」に 候補ID＝ROUND、コメント＝「候補ID=印」を , でつないだ文 で1行入る（同じ人は一番新しい行が有効）
+// 数え方：◎3・○2・△1・×0 の合計。点数と結果は、このページに出さない。もう一度やり直す時は ROUND を変え、FROM に締めた回を入れる
 // ?demo を付けると、表は読むだけで、票はこの端末の中だけに入る
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw-STB-U71FrGXryUZ7j9UkD7lj9CM7BUf7TmISwqKi9_sUZW4X6oAnXUKr-BvjJ5z7PA/exec';
 const NAMAE_URL = '../namae/';
 const PEOPLE = ['富士栄', '下原', '稲葉', '曲渕'];
 const FROM = 'vote1';
 const ROUND = 'kessen1';
+const MARKS = ['◎', '○', '△', '×'];
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const $ = id => document.getElementById(id);
@@ -89,7 +90,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 let who = store.get('ess-namae-who') || '';
-let data = null, pick = '', sending = false, failed = false;
+let data = null, picks = {}, sending = false, failed = false;
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2200); }
@@ -161,24 +162,33 @@ function render() {
     return;
   }
   const ops = r.options, ids = ops.map(c => c.id);
-  const rows = data.comments.filter(m => m.id === ROUND && PEOPLE.includes(m.who) && ids.includes(m.text));
-  const latest = {}; rows.forEach(m => latest[m.who] = m.text);
+  const latest = {};
+  data.comments.filter(m => m.id === ROUND && PEOPLE.includes(m.who)).forEach(m => { const s = parseMarks(m.text, ids); if (s) latest[m.who] = s; });
   const voted = PEOPLE.filter(p => latest[p]);
-  const mine = latest[who] || '';
-  if (!ids.includes(pick)) pick = '';
-  const sel = pick || mine;
-  const label = sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !sel ? '1つ選んでください' : sel === mine ? 'この名前に入れました' : mine ? 'この名前に変える' : 'この名前に入れる';
+  const mine = latest[who] || {};
+  const cur = id => picks[id] || mine[id] || '';
+  const full = ids.every(cur), changed = ids.some(id => cur(id) !== (mine[id] || ''));
+  const left = ids.filter(id => !cur(id)).length;
+  const label = sending ? '送っています…' : !who ? '上で自分の名前を選んでください' : !full ? `あと${left}つ付けてください` : !changed ? 'この点数で送りました' : voted.includes(who) ? 'この点数に変える' : 'この点数で送る';
   $('box').innerHTML = `<section class="card status"><p><b>1回目は4人の票が全部ちがう名前に分かれました。</b></p>
-      <p class="sub">票が入った${ops.length}つの名前で、もう一度1人1票を入れてください。何度でも入れ直せます。票数と結果はこのページに出ません。</p>
-      ${progress(voted, '投票済み')}</section>
-    <h2>どれにしますか</h2>
-    <p class="sub">押すと選べます。込めた意味は出した人の文、調べは商標・SNS・同じ名前を調べた結果です。</p>
-    <div class="opts" role="radiogroup" aria-label="名前を1つ選ぶ">${ops.map(c => `<div class="opt" role="radio" tabindex="0" aria-checked="${c.id === sel}" data-opt="${esc(c.id)}">
-      <div class="head"><span class="dot"></span><div><div class="cname">${esc(c.name)}</div>${c.yomi ? `<div class="yomi">${esc(c.yomi)}</div>` : ''}<div class="who">${esc(c.who)}さんの案</div></div></div>
+      <p class="sub">票が入った${ops.length}つの名前の全部に ◎○△× を付けて、最後に送ってください。何度でも付け直せます。点数と結果はこのページに出ません。</p>
+      ${progress(voted, '送った')}</section>
+    <h2>全部に付けてください</h2>
+    <p class="sub">◎ とても良い／○ 良い／△ 使えなくはない／× 使いたくない。◎ をいくつ付けてもかまいません。込めた意味は出した人の文、調べは商標・SNS・同じ名前を調べた結果です。</p>
+    <div class="opts">${ops.map(c => `<div class="opt ${cur(c.id) ? 'done' : ''}">
+      <div class="cname">${esc(c.name)}</div>${c.yomi ? `<div class="yomi">${esc(c.yomi)}</div>` : ''}<div class="who">${esc(c.who)}さんの案</div>
       <p class="imi"><b>込めた意味</b><br>${esc(c.imi || '（書かれていません）')}</p>
       ${checkBox(c)}
+      <div class="marks" role="radiogroup" aria-label="${esc(c.name)} の点数">${MARKS.map(m => `<button class="mark" role="radio" aria-checked="${cur(c.id) === m}" aria-label="${esc(c.name)} に ${m}" data-id="${esc(c.id)}" data-m="${m}">${m}</button>`).join('')}</div>
     </div>`).join('')}</div>
-    <button class="btn" id="voteBtn" ${!who || !sel || sel === mine || sending ? 'disabled' : ''}>${label}</button>`;
+    <button class="btn" id="voteBtn" ${!who || !full || !changed || sending ? 'disabled' : ''}>${label}</button>`;
+}
+
+// 「候補ID=印,候補ID=印…」を読む。今の案が全部そろっている行だけを票にする
+function parseMarks(text, ids) {
+  const o = {};
+  String(text || '').split(',').forEach(p => { const [k, v] = p.split('='); if (ids.includes(k) && MARKS.includes(v)) o[k] = v; });
+  return ids.every(id => o[id]) ? o : null;
 }
 
 async function load(quiet) {
@@ -188,26 +198,30 @@ async function load(quiet) {
 
 $('people').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b || sending) return;
-  who = b.dataset.p; store.set('ess-namae-who', who); pick = ''; render();
+  who = b.dataset.p; store.set('ess-namae-who', who); picks = {}; render();
 });
 
-function choose(o) { pick = o.dataset.opt; render(); const n = document.querySelector(`[data-opt="${pick}"]`); if (n) n.focus({ preventScroll: true }); }
-$('box').addEventListener('keydown', e => {
-  const o = e.target.closest('[data-opt]');
-  if (o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!sending) choose(o); }
-});
 $('box').addEventListener('click', async e => {
   if (sending) return;
-  const o = e.target.closest('[data-opt]');
-  if (o) { choose(o); return; }
-  if (!e.target.closest('#voteBtn') || !who || !pick) return;
-  const id = pick;
+  const m = e.target.closest('[data-m]');
+  if (m) {
+    if (!who) { toast('先に自分の名前を選んでください'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    picks[m.dataset.id] = m.dataset.m;
+    if (navigator.vibrate) navigator.vibrate(10);
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+    return;
+  }
+  if (!e.target.closest('#voteBtn') || !who) return;
+  const r = firstRound(); if (!r.done || !r.split) return;
+  const prev = {};
+  data.comments.filter(x => x.id === ROUND && x.who === who).forEach(x => { const s = parseMarks(x.text, r.options.map(c => c.id)); if (s) Object.assign(prev, s); });
+  const text = r.options.map(c => c.id + '=' + (picks[c.id] || prev[c.id])).join(',');
   sending = true; render();
   try {
-    data = await api({ action: 'comment', who, id: ROUND, part: '全体', text: id });
-    pick = '';
+    data = await api({ action: 'comment', who, id: ROUND, part: '全体', text });
+    picks = {};
     if (navigator.vibrate) navigator.vibrate(30);
-    toast((cand(id) || {}).name + ' に入れました');
+    toast('点数を送りました');
   } catch (er) { toast('送れませんでした。もう一度押してください'); }
   sending = false; render();
 });

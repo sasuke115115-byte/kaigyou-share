@@ -27,7 +27,6 @@ button:focus-visible{outline:3px solid #2f4a7a;outline-offset:2px}
 /* 切り替え */
 .slot{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:12px 14px;max-width:760px}
 .slot b{font-size:17px}.slot dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;font-size:15px}.slot dt{font-weight:700;white-space:nowrap}.slot dd{margin:0}
-.lab{font-weight:700;font-size:15px;margin:10px 0 6px}
 .tabs{display:flex;gap:4px;margin:14px -12px 10px;padding:0 12px;position:sticky;top:0;z-index:5;background:var(--bg)} /* 下まで送っても切り替えられるように、上に固定 */
 .tabs button{flex:1;max-width:280px;padding:0 2px;border:0;border-bottom:3px solid var(--line);background:none;min-height:48px;font-weight:700;font-size:17px;color:var(--sub)}
 .tabs button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
@@ -56,6 +55,14 @@ button:focus-visible{outline:3px solid #2f4a7a;outline-offset:2px}
 .count{font-size:20px;font-weight:700}
 .nm{display:inline-block;background:var(--me);color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:2px 11px;margin:3px 4px 0 0}
 .who{margin:18px 0 6px;font-weight:700;color:var(--me);font-size:18px}
+/* みんなの選択の中の切り替えと、選んだか・まだか */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:560px;background:#e6e4de;border-radius:12px;padding:4px;position:sticky;top:50px;z-index:4;box-shadow:0 0 0 5px var(--bg)}
+.seg button{border:0;padding:0 2px;font-size:15px;background:none;border-radius:9px;min-height:44px;font-weight:700;color:var(--sub)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003}
+.done{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:640px;margin-top:12px}
+.done div{border:2px dashed var(--line);border-radius:12px;padding:6px 0;text-align:center;font-weight:700;color:var(--me);line-height:1.4}
+.done span{display:block;font-size:14px;font-weight:400;color:var(--sub)}
+.done .ok{border:2px solid var(--me);background:var(--card)}.done .ok span{color:var(--me);font-weight:700}
 .empty{color:var(--sub);background:var(--card);border-radius:12px;padding:14px;box-shadow:0 0 0 1px var(--line);max-width:760px}
 /* 下に出る、自分の選んだ物 */
 .mine{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:4px solid var(--me,var(--line));padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #0002}
@@ -113,7 +120,7 @@ const byId=Object.fromEntries(D.items.map(x=>[x.id,x]));
 const W='#fbfbf8|#151515',K='#151515|#f1f0ea',N='#22324a|#f1f0ea',B='#b9ab8f|#151515';
 const FABS=[['moto','元の色'],[W,'白'],[K,'黒'],[N,'藍'],[B,'ベージュ']];
 let who=store.get('ess-namae-who')||'';if(!PEOPLE.includes(who))who='';
-let picks={},loaded=false,fab='moto',tab='mark',later=null,open=null;
+let picks={},loaded=false,fab='moto',tab='mark',slot='mark',later=null,open=null;
 const pi=p=>'p'+PEOPLE.indexOf(p);
 const my=()=>picks[who]||[];
 const of=(p,s)=>(picks[p]||[]).filter(i=>byId[i].slot===s); // その人が、その枠（mark・name）で選んだ案
@@ -192,8 +199,11 @@ function drawAll(){
   const tile=i=>`<div class="tile">${look(byId[i],'moto')}</div>`;
   const rank=s=>D.items.filter(x=>x.slot===s.id).map(it=>({it,w:names(it.id)})).filter(x=>x.w.length).sort((a,b)=>b.w.length-a.w.length||a.it.no-b.it.no);
   const row=({it,w})=>`<div class="row">${look(it,'moto')}<div class="info"><span class="count">${w.length}人</span> <span class="sub">${esc(it.t)}</span><br>${w.map(p=>`<span class="nm ${pi(p)}">${p}</span>`).join('')}</div></div>`;
-  $('#v-all').innerHTML=!loaded?'<p class="empty">読み込んでいます…</p>':D.slots.map(s=>{const r=rank(s),no=PEOPLE.filter(p=>!of(p,s.id).length);return `<h2>${esc(s.t)}：選んだ人が多い順</h2>${r.map(row).join('')||'<p class="empty">まだ誰も選んでいません</p>'}${no.length?`<p class="sub">まだ選んでいない人：${no.join('・')}</p>`:''}`;}).join('')
-  +`<h2>人ごと</h2>${PEOPLE.map(p=>`<p class="who ${pi(p)}">${p}</p>${D.slots.map(s=>`<p class="lab">${esc(s.t)}</p>${of(p,s.id).length?`<div class="grid">${of(p,s.id).map(tile).join('')}</div>`:'<p class="empty">まだ選んでいません</p>'}`).join('')}`).join('')}`;
+  const s=D.slots.find(x=>x.id===slot),r=rank(s);
+  $('#v-all').innerHTML=!loaded?'<p class="empty">読み込んでいます…</p>':`<div class="seg">${D.slots.map(x=>`<button data-slot="${x.id}" aria-pressed="${x.id===slot}">${esc(x.t)}を選んだ人</button>`).join('')}</div>
+  <div class="done">${PEOPLE.map(p=>{const k=of(p,s.id).length;return `<div class="${pi(p)}${k?' ok':''}">${p}<span>${k?'✓ '+k+'案':'まだ'}</span></div>`;}).join('')}</div>
+  <h2>選んだ人が多い順</h2>${r.map(row).join('')||'<p class="empty">まだ誰も選んでいません</p>'}
+  <h2>人ごと</h2>${PEOPLE.map(p=>`<p class="who ${pi(p)}">${p}</p>${of(p,s.id).length?`<div class="grid">${of(p,s.id).map(tile).join('')}</div>`:'<p class="empty">まだ選んでいません</p>'}`).join('')}`;
 }
 function show(id){
   open=id;const it=byId[id],d=$('#dlg');
@@ -203,7 +213,7 @@ function show(id){
   <div class="dbtn"><button class="pick" data-step="-1" aria-label="前の案">←</button><button class="pick" data-pick="${id}">選ぶ</button><button class="pick" data-step="1" aria-label="次の案">→</button></div></div>`;
   if(!d.open)d.showModal();d.scrollTop=0;paint();
 }
-function setTab(t){tab=t;if(t!=='all')draw();$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));$('#v-list').hidden=t==='all';$('#v-all').hidden=t!=='all';if(t==='all'){drawAll();load();}else paint();const top=(t==='all'?$('#v-all'):$('#v-list')).getBoundingClientRect().top+scrollY-$('.tabs').offsetHeight-10;if(scrollY>top)scrollTo(0,top);}
+function setTab(t){tab=t;if(t!=='all')slot=t;if(t!=='all')draw();$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));$('#v-list').hidden=t==='all';$('#v-all').hidden=t!=='all';if(t==='all'){drawAll();load();}else paint();const top=(t==='all'?$('#v-all'):$('#v-list')).getBoundingClientRect().top+scrollY-$('.tabs').offsetHeight-10;if(scrollY>top)scrollTo(0,top);}
 document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s);let b;
   if(b=q('[data-who]')){who=b.dataset.who;store.set('ess-namae-who',who);if($('#ask').open)$('#ask').close();if(open)$('#dlg').className=pi(who);status('');paint();if(later){const i=later;later=null;if(!my().includes(i))toggle(i);}return;}
@@ -211,6 +221,7 @@ document.addEventListener('click',e=>{
   if(b=q('[data-open]'))return show(b.dataset.open);
   if(b=q('[data-step]')){const a=D.items.filter(x=>x.slot===byId[open].slot),i=a.findIndex(x=>x.id===open);return show(a[(i+ +b.dataset.step+a.length)%a.length].id);}
   if(b=q('[data-tab]'))return setTab(b.dataset.tab);
+  if(b=q('[data-slot]')){slot=b.dataset.slot;return setTab('all');}
   if(b=q('[data-fab]')){fab=b.dataset.fab;draw();return paint();}
   if(q('[data-close]')||e.target===$('#dlg'))$('#dlg').close();
   if(e.target===$('#ask'))$('#ask').close();
